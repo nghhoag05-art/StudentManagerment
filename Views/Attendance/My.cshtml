@@ -1,0 +1,91 @@
+@model MyAttendanceViewModel
+@{
+    ViewData["Title"] = "Điểm danh của tôi";
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Học tập</p>
+        <h1>Điểm danh của tôi</h1>
+        <p class="page-head__lead">Theo dõi lịch sử chuyên cần và ghi chú của giảng viên theo từng khóa học bạn đã ghi danh.</p>
+    </div>
+    <div class="btn-row">
+        <a class="btn btn--secondary" asp-controller="Courses" asp-action="Index">Xem khóa học</a>
+        <a class="btn btn--secondary" asp-controller="Account" asp-action="Profile">Hồ sơ cá nhân</a>
+    </div>
+</div>
+
+@if (Model.StudentProfile is null)
+{
+    <section class="card m-nolift">
+        <p class="empty">Email tài khoản của bạn chưa gắn với hồ sơ sinh viên nào.</p>
+    </section>
+}
+else
+{
+    <div class="stats stats--4">
+        <div class="card m-nolift">
+            <span class="stat__label">Tỷ lệ chuyên cần</span>
+            <span class="stat__value">@Model.AttendanceRatePercent%</span>
+            <span class="stat__foot muted">@Model.Records.Count buổi đã ghi nhận</span>
+        </div>
+        <div class="card m-nolift">
+            <span class="stat__label">Có mặt</span>
+            <span class="stat__value">@Model.PresentCount</span>
+            <span class="stat__foot muted">Đúng giờ</span>
+        </div>
+        <div class="card m-nolift">
+            <span class="stat__label">Đi muộn</span>
+            <span class="stat__value">@Model.LateCount</span>
+            <span class="stat__foot muted">Tính tham dự</span>
+        </div>
+        <div class="card m-nolift">
+            <span class="stat__label">Vắng mặt</span>
+            <span class="stat__value">@Model.AbsentCount</span>
+            <span class="stat__foot muted">Cần lưu ý</span>
+        </div>
+    </div>
+
+    <section class="card m-nolift" aria-labelledby="records-h">
+        <div class="card__head">
+            <h2 id="records-h">Chi tiết điểm danh</h2>
+        </div>
+        @if (Model.Records.Count == 0)
+        {
+            <p class="empty">Chưa có buổi điểm danh nào được giảng viên ghi nhận cho bạn.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Ngày học</th>
+                            <th scope="col">Khóa học</th>
+                            <th scope="col">Giảng viên</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col">Ghi chú</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var r in Model.Records)
+                    {
+                        var badgeClass = r.Status switch
+                        {
+                            AttendanceStatus.Present => "badge--accent",
+                            AttendanceStatus.Absent => "badge--error",
+                            _ => "badge--muted"
+                        };
+                        <tr>
+                            <td class="who__name">@r.SessionDate.ToString("dd/MM/yyyy")</td>
+                            <td><span class="code">@r.CourseCode</span> @r.CourseName</td>
+                            <td class="muted">@(r.InstructorName ?? "Chưa phân công")</td>
+                            <td><span class="badge @badgeClass">@AttendanceStatus.Label(r.Status)</span></td>
+                            <td class="muted">@(string.IsNullOrWhiteSpace(r.Note) ? "—" : r.Note)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

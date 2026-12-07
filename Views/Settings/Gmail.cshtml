@@ -1,0 +1,221 @@
+@model GmailSettingsViewModel
+@{
+    ViewData["Title"] = "Cài đặt Gmail & SMTP";
+}
+
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Hệ thống &amp; tích hợp Gmail</p>
+        <h1>Cài đặt Gmail SMTP</h1>
+        <p class="page-head__lead">Kết nối tài khoản Gmail của nhà trường (dùng Google App Password) để gửi mã OTP xác thực Gmail và khôi phục mật khẩu thật tới hộp thư sinh viên, giảng viên.</p>
+    </div>
+    <span class="badge @(Model.Settings.IsConfiguredForLiveDelivery ? "badge--success" : "badge--warning")">
+        @(Model.Settings.IsConfiguredForLiveDelivery ? "Đang gửi Gmail SMTP thật" : "Chưa bật Gmail SMTP")
+    </span>
+</div>
+
+<div class="stats stats--4">
+    <div class="card m-nolift">
+        <span class="stat__label">Tổng tài khoản</span>
+        <span class="stat__value">@Model.TotalUsers</span>
+        <span class="stat__foot muted">Đang quản lý trong hệ thống</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Đã liên kết Gmail</span>
+        <span class="stat__value">@Model.LinkedGmailUsers</span>
+        <span class="stat__foot muted">@(Model.TotalUsers > 0 ? $"{Model.LinkedGmailUsers * 100 / Model.TotalUsers}% tổng tài khoản" : "0%")</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Gmail đã xác thực OTP</span>
+        <span class="stat__value">@Model.VerifiedGmailUsers</span>
+        <span class="stat__foot muted">Sẵn sàng bảo mật &amp; khôi phục</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Nguồn cấu hình SMTP</span>
+        <span class="stat__value" style="font-size: 20px">@(Model.Settings.IsConfiguredForLiveDelivery ? "SMTP Live" : "Dev Mode")</span>
+        <span class="stat__foot muted">@Model.Settings.ConfigurationSource</span>
+    </div>
+</div>
+
+<div class="split">
+    <div class="stack-panels">
+        <section class="card m-nolift" aria-labelledby="smtp-form-h">
+            <div class="card__head">
+                <div>
+                    <span class="t-label">smtp.gmail.com · Cổng @Model.Settings.Port (STARTTLS)</span>
+                    <h2 id="smtp-form-h">Cấu hình tài khoản Gmail gửi thư</h2>
+                </div>
+            </div>
+
+            <form asp-action="SaveGmail" method="post" class="form">
+                <label class="check">
+                    <input type="checkbox" name="enabled" value="true" checked="@Model.Settings.Enabled" />
+                    <span>Bật gửi email thật qua máy chủ Gmail SMTP</span>
+                </label>
+
+                <div class="field">
+                    <label for="senderEmail">Địa chỉ Gmail gửi đi</label>
+                    <input id="senderEmail" name="senderEmail" type="email" value="@Model.Settings.SenderEmail" placeholder="daotao.campus@gmail.com" maxlength="256" />
+                </div>
+
+                <div class="field">
+                    <label for="senderName">Tên hiển thị người gửi</label>
+                    <input id="senderName" name="senderName" type="text" value="@Model.Settings.SenderName" placeholder="Campus Học vụ" maxlength="100" />
+                </div>
+
+                <div class="field">
+                    <label for="appPassword">
+                        Mật khẩu ứng dụng Google (App Password 16 ký tự)
+                        @if (Model.Settings.HasAppPassword)
+                        {
+                            <span class="badge badge--success" style="margin-left: var(--s-2)">Đã lưu (mã hóa)</span>
+                        }
+                    </label>
+                    <input id="appPassword" name="appPassword" type="password" autocomplete="new-password" placeholder="@(Model.Settings.HasAppPassword ? "Để trống nếu giữ nguyên mật khẩu đã lưu" : "VD: abcd efgh ijkl mnop")" />
+                </div>
+
+                @if (Model.Settings.HasAppPassword)
+                {
+                    <label class="check">
+                        <input type="checkbox" name="clearAppPassword" value="true" />
+                        <span>Xóa mật khẩu ứng dụng đang lưu</span>
+                    </label>
+                }
+
+                <div class="btn-row">
+                    <button class="btn btn--primary" type="submit">Lưu cấu hình Gmail SMTP</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card m-nolift" aria-labelledby="test-smtp-h">
+            <div class="card__head">
+                <div>
+                    <span class="t-label">Kiểm tra thực tế</span>
+                    <h2 id="test-smtp-h">Gửi email kiểm tra tới Gmail</h2>
+                </div>
+            </div>
+            <form asp-action="TestGmail" method="post" class="form">
+                <div class="field">
+                    <label for="testRecipientGmail">Địa chỉ Gmail nhận thư thử nghiệm</label>
+                    <input id="testRecipientGmail" name="testRecipientGmail" type="email" placeholder="nhapgmailcuaban@gmail.com" required maxlength="256" />
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn--secondary" type="submit">Gửi email kiểm tra</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <section class="card m-nolift" aria-labelledby="auto-notify-h">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Thông báo Gmail tự động</span>
+                <h2 id="auto-notify-h">Chọn sự kiện tự động gửi thông báo tới Gmail</h2>
+            </div>
+            <a class="link" asp-controller="Notifications" asp-action="Index">Gửi thông báo thủ công →</a>
+        </div>
+        <p class="t-small muted" style="margin-bottom: var(--s-4)">
+            Khi Gmail SMTP đang bật, hệ thống tự động gửi email HTML tới hộp thư Gmail của người dùng ngay khi các sự kiện dưới đây xảy ra:
+        </p>
+        <form asp-action="SaveNotifications" method="post" class="form">
+            <label class="check">
+                <input type="checkbox" name="WelcomeAndVerify" value="true" checked="@Model.Notifications.WelcomeAndVerify" />
+                <span>Chào mừng &amp; gửi link xác thực Gmail 1 chạm khi tạo Sinh viên / Giảng viên / Tài khoản mới</span>
+            </label>
+            <label class="check">
+                <input type="checkbox" name="Enrollment" value="true" checked="@Model.Notifications.Enrollment" />
+                <span>Thông báo khi sinh viên được xếp vào lớp mới</span>
+            </label>
+            <label class="check">
+                <input type="checkbox" name="Attendance" value="true" checked="@Model.Notifications.Attendance" />
+                <span>Cảnh báo chuyên cần khi giảng viên đánh dấu Vắng / Đi muộn / Có phép hoặc sửa điểm danh</span>
+            </label>
+            <label class="check">
+                <input type="checkbox" name="GradePublished" value="true" checked="@Model.Notifications.GradePublished" />
+                <span>Gửi bảng điểm chi tiết khi Giảng viên công bố kết quả học phần cho sinh viên</span>
+            </label>
+            <label class="check">
+                <input type="checkbox" name="ScheduleAndExam" value="true" checked="@Model.Notifications.ScheduleAndExam" />
+                <span>Thông báo lịch thi mới và hủy / khôi phục buổi học cho sinh viên &amp; giảng viên của lớp</span>
+            </label>
+            <label class="check">
+                <input type="checkbox" name="AcademicRequest" value="true" checked="@Model.Notifications.AcademicRequest" />
+                <span>Thông báo khi có yêu cầu học vụ mới (gửi Admin) và khi có phản hồi / phê duyệt / từ chối</span>
+            </label>
+            <label class="check">
+                <input type="checkbox" name="SecurityAlerts" value="true" checked="@Model.Notifications.SecurityAlerts" />
+                <span>Cảnh báo bảo mật khi đổi mật khẩu, khôi phục mật khẩu hoặc khóa / mở khóa tài khoản</span>
+            </label>
+            <div class="btn-row">
+                <button class="btn btn--primary" type="submit">Lưu cài đặt thông báo tự động</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<section class="card m-nolift" style="margin-top: var(--s-5)" aria-labelledby="guide-h">
+    <div class="card__head">
+        <div>
+            <span class="t-label">Hướng dẫn nhanh</span>
+            <h2 id="guide-h">Cách tạo Google App Password để gửi Gmail thật</h2>
+        </div>
+    </div>
+    <ol class="guide-steps">
+        <li>Đăng nhập tài khoản Gmail dùng để gửi thư vào <a class="link" href="https://myaccount.google.com/security" target="_blank" rel="noopener">myaccount.google.com/security</a>.</li>
+        <li>Bật <strong>Xác minh 2 bước (2-Step Verification)</strong> nếu chưa bật.</li>
+        <li>Tìm mục <strong>Mật khẩu ứng dụng (App passwords)</strong>, tạo ứng dụng mới với tên <code>Campus Web</code>.</li>
+        <li>Sao chép chuỗi <strong>16 ký tự</strong> Google cấp (dạng <code>xxxx xxxx xxxx xxxx</code>) và dán vào ô <em>Mật khẩu ứng dụng Google</em>.</li>
+        <li>Tích chọn <strong>Bật gửi email thật qua máy chủ Gmail SMTP</strong>, bấm <strong>Lưu cấu hình</strong>, sau đó dùng nút <strong>Gửi email kiểm tra</strong> để xác nhận thư đến hộp thư Gmail.</li>
+    </ol>
+    <p class="t-small muted" style="margin-top: var(--s-4)">
+        Mật khẩu ứng dụng được mã hóa bằng ASP.NET Core Data Protection trước khi lưu vào SQLite. Bạn cũng có thể cấu hình qua biến môi trường <code>GmailSmtp__SenderEmail</code> và <code>GmailSmtp__AppPassword</code>.
+    </p>
+</section>
+
+<section class="card m-nolift" style="margin-top: var(--s-5)" aria-labelledby="logs-h">
+    <div class="card__head">
+        <div>
+            <span class="t-label">Nhật ký gửi thư</span>
+            <h2 id="logs-h">30 lần gửi Gmail gần nhất</h2>
+        </div>
+    </div>
+    @if (Model.RecentLogs.Count == 0)
+    {
+        <p class="empty">Chưa có email xác thực hoặc khôi phục mật khẩu nào được gửi.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Thời gian</th>
+                        <th scope="col">Gmail nhận</th>
+                        <th scope="col">Mục đích</th>
+                        <th scope="col">Tiêu đề</th>
+                        <th scope="col">Chế độ gửi</th>
+                        <th scope="col">Chi tiết / Lỗi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var log in Model.RecentLogs)
+                {
+                    <tr>
+                        <td class="muted">@log.CreatedAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td><span class="who__name">@log.RecipientGmail</span></td>
+                        <td><span class="code">@log.Purpose</span></td>
+                        <td>@log.Subject</td>
+                        <td>
+                            <span class="badge @(log.DeliveryMode == EmailDeliveryMode.GmailSmtp ? "badge--success" : log.DeliveryMode == EmailDeliveryMode.Failed ? "badge--error" : "badge--muted")">
+                                @log.DeliveryMode
+                            </span>
+                        </td>
+                        <td class="muted">@(string.IsNullOrWhiteSpace(log.ErrorMessage) ? "Thành công" : log.ErrorMessage)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

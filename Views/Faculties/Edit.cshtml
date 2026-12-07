@@ -1,0 +1,28 @@
+@model StudyProgram
+@{
+    ViewData["Title"] = "Sửa khoa / ngành";
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Khoa &amp; Ngành</p>
+        <h1>Sửa khoa / ngành @Model.Name</h1>
+        <p class="page-head__lead">Có thể tự động đồng bộ tên khoa mới cho toàn bộ giảng viên đang thuộc khoa này.</p>
+    </div>
+</div>
+<section class="card m-nolift" aria-label="Biểu mẫu sửa khoa">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="form">
+        <div asp-validation-summary="All" class="field__summary field__error"></div>
+        <div class="field">
+            <label for="name">Tên khoa / ngành</label>
+            <input id="name" name="name" value="@Model.Name" required minlength="2" maxlength="120" />
+        </div>
+        <label class="check">
+            <input type="checkbox" name="syncInstructorDepartments" value="true" checked />
+            <span>Đồng bộ tên khoa mới cho các giảng viên hiện đang thuộc khoa "@Model.Name"</span>
+        </label>
+        <div class="btn-row">
+            <button class="btn btn--primary" type="submit">Lưu thay đổi</button>
+            <a class="btn btn--secondary" asp-action="Index">Quay lại</a>
+        </div>
+    </form>
+</section>

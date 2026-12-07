@@ -1,0 +1,45 @@
+@model Student
+@{
+    ViewData["Title"] = "Sửa sinh viên";
+    var linkedGmail = ViewBag.LinkedGmail as string ?? string.Empty;
+    var gmailVerified = ViewBag.GmailVerified as bool? ?? false;
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Sinh viên</p>
+        <h1>Sửa hồ sơ @Model.FullName</h1>
+        <p class="page-head__lead">Mã sinh viên không được trùng với hồ sơ khác. Cập nhật Gmail liên kết nếu cần khôi phục mật khẩu.</p>
+    </div>
+</div>
+<section class="card m-nolift" aria-label="Biểu mẫu sửa sinh viên">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="form">
+        <input asp-for="Id" type="hidden" />
+        <div asp-validation-summary="All" class="field__summary field__error"></div>
+        <div class="field"><label asp-for="StudentCode">Mã sinh viên</label><input asp-for="StudentCode" /><span asp-validation-for="StudentCode" class="field__error"></span></div>
+        <div class="field"><label asp-for="FullName">Họ và tên</label><input asp-for="FullName" /><span asp-validation-for="FullName" class="field__error"></span></div>
+        <div class="field"><label asp-for="Email">Email đăng nhập</label><input asp-for="Email" /><span asp-validation-for="Email" class="field__error"></span></div>
+        <div class="field">
+            <label for="linkedGmail">
+                Gmail liên kết
+                @if (!string.IsNullOrWhiteSpace(linkedGmail))
+                {
+                    <span class="badge @(gmailVerified ? "badge--success" : "badge--warning")" style="margin-left: var(--s-2)">@(gmailVerified ? "Đã xác thực" : "Chưa xác thực")</span>
+                }
+            </label>
+            <input id="linkedGmail" name="linkedGmail" type="email" value="@linkedGmail" placeholder="tennguoidung@gmail.com" maxlength="256" />
+        </div>
+        <div class="field"><label asp-for="PhoneNumber">Số điện thoại</label><input asp-for="PhoneNumber" type="tel" /><span asp-validation-for="PhoneNumber" class="field__error"></span></div>
+        <div class="field">
+            <label asp-for="Status">Trạng thái học tập</label>
+            <select asp-for="Status">
+                <option value="@StudentStatus.Active">Đang học (Active)</option>
+                <option value="@StudentStatus.Deferred">Bảo lưu (Deferred)</option>
+                <option value="@StudentStatus.Suspended">Đình chỉ (Suspended)</option>
+                <option value="@StudentStatus.Graduated">Tốt nghiệp (Graduated)</option>
+                <option value="@StudentStatus.Withdrawn">Thôi học (Withdrawn)</option>
+            </select>
+        </div>
+        <div class="field"><label asp-for="EnrolledOn">Ngày nhập học</label><input asp-for="EnrolledOn" type="date" value="@Model.EnrolledOn.ToString("yyyy-MM-dd")" /><span asp-validation-for="EnrolledOn" class="field__error"></span></div>
+        <div class="btn-row"><button class="btn btn--primary" type="submit">Lưu thay đổi</button><a class="btn btn--secondary" asp-action="Index">Quay lại danh sách</a></div>
+    </form>
+</section>

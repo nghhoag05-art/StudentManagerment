@@ -1,0 +1,25 @@
+@model (string Name, string DefaultValue)
+@{
+    var parts = (Model.DefaultValue ?? "08:00").Split(':');
+    var defaultHour = parts.Length > 0 && int.TryParse(parts[0], out var h) ? Math.Clamp(h, 0, 23) : 8;
+    var defaultMin = parts.Length > 1 && int.TryParse(parts[1], out var m) ? Math.Clamp((m / 5) * 5, 0, 55) : 0;
+    var formatted = $"{defaultHour:D2}:{defaultMin:D2}";
+}
+<div class="time-24h" data-time24>
+    <input type="hidden" name="@Model.Name" value="@formatted" data-time24-target />
+    <select class="time-24h__sel" aria-label="Giờ (khung 24h)" data-time24-hour>
+        @for (var hr = 0; hr < 24; hr++)
+        {
+            var hrText = hr.ToString("D2");
+            <option value="@hrText" selected="@(hr == defaultHour)">@hrText giờ</option>
+        }
+    </select>
+    <span class="time-24h__sep" aria-hidden="true">:</span>
+    <select class="time-24h__sel" aria-label="Phút" data-time24-min>
+        @for (var min = 0; min < 60; min += 5)
+        {
+            var minText = min.ToString("D2");
+            <option value="@minText" selected="@(min == defaultMin)">@minText phút</option>
+        }
+    </select>
+</div>

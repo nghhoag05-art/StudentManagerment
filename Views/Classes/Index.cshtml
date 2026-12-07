@@ -1,0 +1,735 @@
+@model ClassesIndexViewModel
+@{
+    ViewData["Title"] = Model.IsInstructor ? "Lớp đang phụ trách" : "Quản lý lớp";
+    var openTerms = Model.Terms.Where(t => !t.Closed).OrderBy(t => t.Name).ToList();
+}
+
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Tổ chức đào tạo · 1 Ngành nhiều Lớp &amp; Môn · 1 Lớp chỉ thuộc 1 Ngành · Sĩ số chuẩn @Model.MinClassSize–@Model.MaxClassSize SV</p>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-head__lead">
+            Mỗi <strong>Lớp chính quy</strong> thuộc duy nhất <strong>1 ngành</strong>, học cùng nhau từ <strong>Học kỳ 1 → Học kỳ 2 → Học kỳ 3</strong> với sĩ số chuẩn <strong>@Model.MinClassSize–@Model.MaxClassSize SV/lớp</strong>. Nếu lớp dưới <strong>@Model.MinClassSize SV</strong>, hệ thống tách và bù sang các lớp cùng ngành chưa đầy (@Model.MaxClassSize SV).
+        </p>
+    </div>
+    <div class="btn-row">
+        <a class="btn btn--secondary" asp-controller="Faculties" asp-action="Index">Khoa &amp; Ngành</a>
+        <a class="btn btn--secondary" asp-controller="Courses" asp-action="Index">Môn học</a>
+        <a class="btn btn--secondary" asp-controller="Academic" asp-action="Index">Lịch học &amp; Điểm danh</a>
+    </div>
+</div>
+
+<div class="stats stats--4">
+    <div class="card m-nolift">
+        <span class="stat__label">Lớp chính quy</span>
+        <span class="stat__value">@Model.TotalCohorts</span>
+        <span class="stat__foot muted">Kỳ 1: @Model.Term1CohortCount · Kỳ 2: @Model.Term2CohortCount · Kỳ 3: @Model.Term3CohortCount</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Lớp-môn đang mở</span>
+        <span class="stat__value">@Model.OpenClasses</span>
+        <span class="stat__foot muted">Trên @Model.DistinctCoursesWithClasses môn học</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Sinh viên đang theo lớp</span>
+        <span class="stat__value">@Model.TotalEnrolledSeats</span>
+        <span class="stat__foot muted">Phân bổ đúng ngành &amp; lớp chính quy</span>
+    </div>
+    <a class="card" asp-action="Index" asp-route-view="@Model.ViewMode" asp-route-status="@(Model.UnderfilledCount > 0 ? "underfilled" : "")" style="@(Model.UnderfilledCount > 0 ? "border-color: #d97706;" : "")">
+        <span class="stat__label">Sĩ số chuẩn mỗi lớp</span>
+        <span class="stat__value" style="@(Model.UnderfilledCount > 0 ? "color: #b45309;" : "")">@Model.MinClassSize–@Model.MaxClassSize SV</span>
+        <span class="stat__foot @(Model.UnderfilledCount > 0 ? "" : "muted")">
+            @(Model.UnderfilledCount > 0 ? $"⚠ {Model.UnderfilledCount} lớp thiếu sĩ số — cần tách bù →" : "100% lớp đang mở đủ sĩ số")
+        </span>
+    </a>
+</div>
+
+@if (Model.CanManage)
+{
+    <div class="stack-panels" style="margin-bottom: var(--s-5)">
+        <details class="card m-nolift">
+            <summary style="cursor:pointer"><strong>+ Tạo lớp chính quy mới (1 lớp thuộc 1 ngành · chọn nhiều môn trong kỳ)</strong></summary>
+            <p class="t-small muted" style="margin-top: var(--s-3)">
+                Chọn <strong>1 Ngành</strong> trước — danh sách môn sẽ tự lọc chỉ hiển thị đúng các môn thuộc ngành đó. 1 lớp chính quy có thể học nhiều môn trong kỳ, và 1 môn có thể được học ở nhiều lớp khác nhau.
+            </p>
+            <form asp-action="CreateCohort" method="post" class="form form--3" style="margin-top: var(--s-4)" id="createCohortForm">
+                <div class="field">
+                    <label for="cohortName">Tên lớp chính quy</label>
+                    <input id="cohortName" name="cohortName" type="text" required maxlength="30" placeholder="VD: CNPM-K26B" />
+                </div>
+                <div class="field">
+                    <label for="cohortFaculty">Ngành đào tạo (chỉ 1 ngành)</label>
+                    <select id="cohortFaculty" name="facultyId" required>
+                        <option value="">— Chọn ngành —</option>
+                        @foreach (var f in Model.Faculties)
+                        {
+                            <option value="@f.Id">@f.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="cohortTerm">Học kỳ áp dụng</label>
+                    <select id="cohortTerm" name="termId" required>
+                        @foreach (var t in openTerms)
+                        {
+                            <option value="@t.Id">@t.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="cohortSem">Học kỳ thứ (của ngành)</label>
+                    <select id="cohortSem" name="semesterNo" required>
+                        <option value="1">Học kỳ 1</option>
+                        <option value="2">Học kỳ 2</option>
+                        <option value="3">Học kỳ 3</option>
+                        <option value="4">Học kỳ 4</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="cohortInstructor">Giảng viên phụ trách ban đầu</label>
+                    <select id="cohortInstructor" name="instructorId" required>
+                        <option value="">— Chọn giảng viên —</option>
+                        @foreach (var i in Model.Instructors)
+                        {
+                            <option value="@i.Id">@i.FullName — @i.Department</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="cohortCapacity">Sĩ số tối đa (@Model.MinClassSize–@Model.MaxClassSize SV)</label>
+                    <input id="cohortCapacity" name="capacity" type="number" min="@Model.MinClassSize" max="@Model.MaxClassSize" value="@Model.MaxClassSize" required />
+                </div>
+                <div class="field" style="grid-column: 1 / -1">
+                    <label>Các môn học trong kỳ (chỉ các môn thuộc ngành đã chọn)</label>
+                    <div class="bulk-picker__grid" id="cohortCourseGrid" style="max-height: 160px">
+                        @foreach (var c in Model.Courses)
+                        {
+                            var fid = Model.CourseFacultyIdMap.TryGetValue(c.Id, out var mappedFid) ? mappedFid : 0;
+                            <label class="bulk-picker__item" data-course-fac="@fid">
+                                <input type="checkbox" name="courseIds" value="@c.Id" />
+                                <span><span class="code">@c.CourseCode</span> @c.Name</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+                <div class="btn-row"><button class="btn btn--primary" type="submit">Tạo lớp chính quy &amp; mở các môn</button></div>
+            </form>
+        </details>
+
+        <details class="card m-nolift">
+            <summary style="cursor:pointer"><strong>+ Mở riêng 1 lớp học phần (môn lẻ / lớp học lại)</strong></summary>
+            <form asp-action="Create" method="post" class="form form--3" style="margin-top: var(--s-4)">
+                <div class="field">
+                    <label for="sectionCode">Mã lớp-môn</label>
+                    <input id="sectionCode" name="sectionCode" type="text" required maxlength="30" placeholder="VD: SE201-03" />
+                </div>
+                <div class="field">
+                    <label for="courseId">Môn học (thuộc 1 ngành)</label>
+                    <select id="courseId" name="courseId" required>
+                        <option value="">Chọn môn học</option>
+                        @foreach (var c in Model.Courses)
+                        {
+                            var facName = Model.CourseFacultyMap.TryGetValue(c.Id, out var fn) ? fn : "";
+                            <option value="@c.Id">@c.CourseCode — @c.Name (@facName)</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="termId">Học kỳ</label>
+                    <select id="termId" name="termId" required>
+                        @foreach (var t in openTerms)
+                        {
+                            <option value="@t.Id">@t.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="instructorId">Giảng viên phụ trách</label>
+                    <select id="instructorId" name="instructorId" required>
+                        <option value="">Chọn giảng viên</option>
+                        @foreach (var i in Model.Instructors)
+                        {
+                            <option value="@i.Id">@i.FullName — @i.Department</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="capacity">Sĩ số tối đa</label>
+                    <input id="capacity" name="capacity" type="number" min="1" max="500" value="30" required />
+                </div>
+                <div class="btn-row"><button class="btn btn--primary" type="submit">Tạo lớp-môn</button></div>
+            </form>
+        </details>
+    </div>
+}
+
+<section class="card m-nolift" aria-labelledby="classes-list-h">
+    <div class="card__head">
+        <div>
+            <span class="t-label">@(Model.ViewMode == "cohorts" ? "Lớp chính quy theo Ngành & Học kỳ 1 · 2 · 3" : "Chi tiết từng lớp-môn học phần")</span>
+            <h2 id="classes-list-h">
+                @(Model.ViewMode == "cohorts"
+                    ? $"Danh sách lớp chính quy ({Model.Cohorts.Count} / {Model.TotalCohorts} lớp)"
+                    : $"Danh sách lớp-môn ({Model.Classes.Count} / {Model.TotalClasses} lớp-môn)")
+            </h2>
+        </div>
+        <div class="view-pills" role="group" aria-label="Chế độ xem lớp">
+            <a class="view-pill @(Model.ViewMode == "cohorts" ? "is-active" : "")"
+               asp-action="Index" asp-route-view="cohorts" asp-route-semester="@Model.SemesterFilter" asp-route-faculty="@Model.FacultyFilter" asp-route-q="@Model.Query" asp-route-status="@Model.StatusFilter">
+                Theo Lớp chính quy (@Model.TotalCohorts)
+            </a>
+            <a class="view-pill @(Model.ViewMode == "sections" ? "is-active" : "")"
+               asp-action="Index" asp-route-view="sections" asp-route-semester="@Model.SemesterFilter" asp-route-faculty="@Model.FacultyFilter" asp-route-q="@Model.Query" asp-route-status="@Model.StatusFilter">
+                Theo Lớp-môn (@Model.TotalClasses)
+            </a>
+        </div>
+    </div>
+
+    <div class="tab-strip" role="tablist" aria-label="Lọc theo Học kỳ">
+        <a class="tab-pill @(Model.SemesterFilter is null && Model.StatusFilter != "underfilled" ? "is-active" : "")"
+           asp-action="Index" asp-route-view="@Model.ViewMode" asp-route-faculty="@Model.FacultyFilter" asp-route-q="@Model.Query">
+            Tất cả học kỳ <span class="tab-pill__cnt">@Model.TotalCohorts</span>
+        </a>
+        <a class="tab-pill @(Model.SemesterFilter == 1 ? "is-active" : "")"
+           asp-action="Index" asp-route-view="@Model.ViewMode" asp-route-semester="1" asp-route-faculty="@Model.FacultyFilter" asp-route-q="@Model.Query">
+            Học kỳ 1 <span class="tab-pill__cnt">@Model.Term1CohortCount</span>
+        </a>
+        <a class="tab-pill @(Model.SemesterFilter == 2 ? "is-active" : "")"
+           asp-action="Index" asp-route-view="@Model.ViewMode" asp-route-semester="2" asp-route-faculty="@Model.FacultyFilter" asp-route-q="@Model.Query">
+            Học kỳ 2 <span class="tab-pill__cnt">@Model.Term2CohortCount</span>
+        </a>
+        <a class="tab-pill @(Model.SemesterFilter == 3 ? "is-active" : "")"
+           asp-action="Index" asp-route-view="@Model.ViewMode" asp-route-semester="3" asp-route-faculty="@Model.FacultyFilter" asp-route-q="@Model.Query">
+            Học kỳ 3 <span class="tab-pill__cnt">@Model.Term3CohortCount</span>
+        </a>
+        @if (Model.UnderfilledCount > 0)
+        {
+            <a class="tab-pill tab-pill--highlight @(Model.StatusFilter == "underfilled" ? "is-active" : "")"
+               asp-action="Index" asp-route-view="@Model.ViewMode" asp-route-status="underfilled">
+                ⚠ Thiếu sĩ số (&lt; @Model.MinClassSize SV) <span class="tab-pill__cnt">@Model.UnderfilledCount</span>
+            </a>
+        }
+    </div>
+
+    <form method="get" class="filter-bar">
+        <input type="hidden" name="view" value="@Model.ViewMode" />
+        <input type="hidden" name="semester" value="@Model.SemesterFilter" />
+        <div class="field">
+            <label for="q">Tìm kiếm</label>
+            <input id="q" name="q" type="search" value="@Model.Query" placeholder="Tên lớp, môn, ngành, GV, tên SV..." />
+        </div>
+        <div class="field" style="min-width: 190px">
+            <label for="faculty">Ngành đào tạo</label>
+            <select id="faculty" name="faculty">
+                <option value="">Tất cả ngành</option>
+                @foreach (var f in Model.Faculties)
+                {
+                    <option value="@f.Id" selected="@(Model.FacultyFilter == f.Id)">@f.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field" style="min-width: 210px">
+            <label for="course">Môn học</label>
+            <select id="course" name="course">
+                <option value="">Tất cả môn học</option>
+                @foreach (var c in Model.Courses)
+                {
+                    <option value="@c.Id" selected="@(Model.CourseFilter == c.Id)">@c.CourseCode — @c.Name</option>
+                }
+            </select>
+        </div>
+        @if (!Model.IsInstructor)
+        {
+            <div class="field" style="min-width: 190px">
+                <label for="instructor">Giảng viên</label>
+                <select id="instructor" name="instructor">
+                    <option value="">Tất cả giảng viên</option>
+                    @foreach (var i in Model.Instructors)
+                    {
+                        <option value="@i.Id" selected="@(Model.InstructorFilter == i.Id)">@i.FullName</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="btn-row">
+            <button class="btn btn--primary btn--sm" type="submit">Lọc</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Query) || Model.FacultyFilter.HasValue || Model.CourseFilter.HasValue || Model.InstructorFilter.HasValue || Model.SemesterFilter.HasValue || !string.IsNullOrWhiteSpace(Model.StatusFilter))
+            {
+                <a class="btn btn--secondary btn--sm" asp-action="Index" asp-route-view="@Model.ViewMode">Đặt lại</a>
+            }
+        </div>
+    </form>
+
+    @if (Model.ViewMode == "cohorts")
+    {
+        @if (Model.Cohorts.Count == 0)
+        {
+            <p class="empty">Không có lớp chính quy nào khớp bộ lọc.</p>
+        }
+        else
+        {
+            <div class="stack-panels" data-expand-list="10" data-expand-step="10" data-expand-unit="lớp chính quy">
+            @foreach (var co in Model.Cohorts)
+            {
+                var isHighlighted = Model.HighlightCohortId == co.CohortId;
+                var facCourses = Model.Courses.Where(c => Model.CourseFacultyIdMap.TryGetValue(c.Id, out var fid) && fid == co.FacultyId).ToList();
+                var availStudents = Model.CanManage && !co.IsDissolved
+                    ? Model.ActiveStudents.Where(s => !co.Members.Any(m => m.StudentId == s.Id)).ToList()
+                    : [];
+                var unassignedAvailCount = availStudents.Count(s =>
+                    !Model.StudentCurrentClassMap.TryGetValue(s.Id, out var cName) || string.IsNullOrWhiteSpace(cName));
+                var nextTermSuggestion = openTerms.FirstOrDefault(t => t.Name.Contains($"Học kỳ {co.SemesterNo + 1}"))
+                    ?? openTerms.FirstOrDefault(t => t.Id != co.CurrentTermId)
+                    ?? openTerms.FirstOrDefault();
+
+                <details class="class-card" open="@(isHighlighted || co.IsUnderfilled)" style="@(co.IsUnderfilled ? "border: 2px solid #d97706;" : isHighlighted ? "border: 2px solid var(--p-accent);" : "")">
+                    <summary class="class-card__summary">
+                        <div class="class-card__title">
+                            <span class="code">@co.CohortName</span>
+                            <strong>@co.FacultyName</strong>
+                            <span class="badge badge--accent">Học kỳ @co.SemesterNo</span>
+                            <span class="badge badge--muted">@co.SubjectSections.Count môn trong kỳ</span>
+                        </div>
+                        <div class="class-card__meta">
+                            @if (co.IsDissolved)
+                            {
+                                <span class="badge badge--muted">Đã giải thể · 0 SV</span>
+                            }
+                            else if (co.ActiveStudentCount == 0)
+                            {
+                                <span class="badge badge--warning">0 / @co.MaxCapacity SV · Chưa có SV</span>
+                            }
+                            else if (co.IsUnderfilled)
+                            {
+                                <span class="badge badge--error">@co.ActiveStudentCount / @co.MaxCapacity SV · Thiếu sĩ số (&lt; @Model.MinClassSize)</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--success">@co.ActiveStudentCount / @co.MaxCapacity SV · Đủ sĩ số</span>
+                            }
+                        </div>
+                    </summary>
+
+                    <div class="class-card__body">
+                        <div class="class-card__info">
+                            <div><span class="muted">Niên khóa / Học kỳ:</span> <strong>@co.CurrentTermName (Học kỳ @co.SemesterNo của ngành @co.FacultyName)</strong></div>
+                        </div>
+
+                        @if (Model.CanManage && !co.IsDissolved && co.ActiveStudentCount == 0)
+                        {
+                            <div class="status-banner" style="margin: var(--s-3) 0; background: #fffbeb; border-color: #f59e0b; color: #92400e; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3);">
+                                <span>
+                                    <strong>Lớp @co.CohortName hiện chưa có sinh viên nào (0 / @co.MaxCapacity SV).</strong>
+                                    Hãy tích chọn thêm ít nhất <strong>@Model.MinClassSize sinh viên</strong> ở khung bên dưới hoặc xóa gọn lớp rỗng này.
+                                </span>
+                                <form asp-action="DeleteCohort" method="post" style="margin:0" data-confirm="Xóa hoàn toàn lớp rỗng @co.CohortName khỏi hệ thống?">
+                                    <input type="hidden" name="cohortId" value="@co.CohortId" />
+                                    <button class="btn btn--secondary btn--sm is-danger" type="submit">Xóa lớp rỗng</button>
+                                </form>
+                            </div>
+                        }
+                        else if (Model.CanManage && co.IsUnderfilled && co.ActiveStudentCount > 0)
+                        {
+                            <div class="status-banner" style="margin: var(--s-3) 0; background: #fffbeb; border-color: #f59e0b; color: #92400e; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3);">
+                                <span>
+                                    <strong>⚠ Lớp @co.CohortName hiện chỉ có @co.ActiveStudentCount sinh viên (dưới ngưỡng tối thiểu @Model.MinClassSize SV).</strong>
+                                    Theo quy chế, lớp thiếu sĩ số sẽ được tách và phân bổ bù vào các lớp cùng ngành <strong>@co.FacultyName</strong> chưa đạt sĩ số tối đa (ưu tiên cùng học kỳ), sau đó tự động giải thể lớp cũ.
+                                </span>
+                                @if (co.HasSiblingCapacity)
+                                {
+                                    <form asp-action="MergeUnderfilledCohort" method="post" style="margin:0" data-confirm="Tách toàn bộ @co.ActiveStudentCount sinh viên của lớp @co.CohortName bù sang các lớp cùng ngành chưa đầy và giải thể lớp @co.CohortName?">
+                                        <input type="hidden" name="cohortId" value="@co.CohortId" />
+                                        <button class="btn btn--primary btn--sm" type="submit">⇄ Tách lớp &amp; Bù vào lớp cùng ngành chưa đầy</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="badge badge--warning">Cần bổ sung thêm SV hoặc tăng chỗ trống ở lớp cùng ngành</span>
+                                }
+                            </div>
+                        }
+
+                        <h3 style="font-size: 0.95rem; margin: var(--s-4) 0 var(--s-2)">Các môn học của lớp @co.CohortName trong Học kỳ @co.SemesterNo (@co.SubjectSections.Count môn)</h3>
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Lớp-môn</th>
+                                        <th scope="col">Môn học</th>
+                                        <th scope="col">Giảng viên phụ trách</th>
+                                        <th scope="col">Lịch học (24h)</th>
+                                        <th scope="col">Kết quả</th>
+                                        <th scope="col"><span class="sr-only">Thao tác</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                @foreach (var sec in co.SubjectSections)
+                                {
+                                    <tr>
+                                        <td><span class="code">@sec.SectionCode</span></td>
+                                        <td><strong>@sec.CourseCode</strong> — @sec.CourseName <span class="muted">(@sec.Credits TC)</span></td>
+                                        <td>@sec.InstructorName</td>
+                                        <td class="muted">@(sec.ScheduleSummaries.Count > 0 ? string.Join(" · ", sec.ScheduleSummaries) : "Chưa xếp lịch")</td>
+                                        <td>
+                                            @if (sec.PassedStudentCount > 0 || sec.FailedStudentCount > 0)
+                                            {
+                                                <span class="badge badge--success">Đạt: @sec.PassedStudentCount</span>
+                                                @if (sec.FailedStudentCount > 0) { <span class="badge badge--error">Trượt: @sec.FailedStudentCount</span> }
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge--muted">Đang học</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="row-actions">
+                                                <a class="btn btn--secondary btn--sm" asp-controller="Academic" asp-action="Index" asp-route-section="@sec.Id">Điểm danh &amp; Điểm</a>
+                                                @if (Model.CanManage)
+                                                {
+                                                    <a class="btn btn--secondary btn--sm" asp-action="Edit" asp-route-id="@sec.Id">Sửa / Đổi GV</a>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if (Model.CanManage && !co.IsDissolved)
+                        {
+                            <details class="bulk-box" open="@(isHighlighted && co.ActiveStudentCount < Model.MinClassSize)">
+                                <summary class="bulk-box__head">
+                                    <strong>+ Thêm nhiều học sinh vào lớp chính quy @co.CohortName cùng lúc</strong>
+                                    <span class="badge badge--muted">Còn trống @(Math.Max(0, co.MaxCapacity - co.ActiveStudentCount)) chỗ · Sắp xếp theo số mã SV · @unassignedAvailCount SV chưa có lớp</span>
+                                </summary>
+                                <form asp-action="BulkEnrollCohort" method="post" class="bulk-picker" data-bulk-picker style="margin-top: var(--s-3)">
+                                    <input type="hidden" name="cohortId" value="@co.CohortId" />
+                                    <div class="bulk-picker__bar">
+                                        <input type="search" class="bulk-picker__search" data-bulk-search placeholder="Tìm nhanh số mã SV, họ tên hoặc gõ 'chưa có lớp'..." />
+                                        @if (unassignedAvailCount > 0)
+                                        {
+                                            <button type="button" class="btn btn--secondary btn--sm" data-bulk-unassigned-only>Chỉ hiện chưa có lớp (@unassignedAvailCount)</button>
+                                        }
+                                        <button type="button" class="btn btn--secondary btn--sm" data-bulk-select-all>Chọn tất cả đang hiện</button>
+                                        <button type="button" class="btn btn--secondary btn--sm" data-bulk-clear>Bỏ chọn</button>
+                                        <span class="badge badge--accent" data-bulk-count>Đã chọn: 0 SV</span>
+                                    </div>
+                                    <div class="bulk-picker__grid">
+                                        @foreach (var st in availStudents)
+                                        {
+                                            var curCls = Model.StudentCurrentClassMap.TryGetValue(st.Id, out var cLbl) ? cLbl : "";
+                                            var isUnassigned = string.IsNullOrWhiteSpace(curCls);
+                                            <label class="bulk-picker__item @(isUnassigned ? "is-unassigned" : "")"
+                                                   data-unassigned="@(isUnassigned ? "1" : "0")"
+                                                   data-bulk-label="@($"{st.StudentCode} {st.FullName} {st.Email} {(isUnassigned ? "chưa có lớp chua co lop" : curCls)}".ToLowerInvariant())">
+                                                <input type="checkbox" name="studentIds" value="@st.Id" />
+                                                <span class="bulk-picker__text">
+                                                    <span class="code">@st.StudentCode</span>
+                                                    <span>@st.FullName</span>
+                                                    @if (isUnassigned)
+                                                    {
+                                                        <span class="badge badge--warning bulk-picker__note">Chưa có lớp</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="bulk-picker__class-tag">@curCls</span>
+                                                    }
+                                                </span>
+                                            </label>
+                                        }
+                                    </div>
+                                    <div class="bulk-picker__foot">
+                                        <input type="text" name="note" placeholder="Ghi chú xếp lớp (tùy chọn)..." maxlength="200" />
+                                        <button class="btn btn--primary btn--sm" type="submit">Thêm các SV đã chọn vào lớp @co.CohortName</button>
+                                    </div>
+                                </form>
+                            </details>
+
+                            @if (co.Members.Count > 0 && openTerms.Count > 0)
+                            {
+                                <details class="bulk-box promote-box">
+                                    <summary class="bulk-box__head">
+                                        <strong>↗ Giữ nguyên lớp @co.CohortName lên Học kỳ @(co.SemesterNo + 1) (chọn môn của ngành &amp; GV kỳ sau)</strong>
+                                        <span class="badge badge--accent">Giữ nguyên lớp nếu ≥ @Model.MinClassSize SV đạt · Tách bù nếu &lt; @Model.MinClassSize SV</span>
+                                    </summary>
+                                    <p class="t-small muted" style="margin: var(--s-3) 0">
+                                        Chuyển nguyên tập thể sinh viên đạt môn của <strong>@co.CohortName</strong> lên <strong>Học kỳ @(co.SemesterNo + 1)</strong> với các môn mới thuộc ngành <strong>@co.FacultyName</strong> và chọn <strong>Giảng viên kỳ sau (có thể khác kỳ trước)</strong>.
+                                    </p>
+                                    <form asp-action="PromoteCohort" method="post" class="form form--3">
+                                        <input type="hidden" name="sourceCohortId" value="@co.CohortId" />
+                                        <div class="field">
+                                            <label>Học kỳ tiếp theo</label>
+                                            <select name="targetTermId" required>
+                                                @foreach (var t in openTerms)
+                                                {
+                                                    <option value="@t.Id" selected="@(nextTermSuggestion is not null && t.Id == nextTermSuggestion.Id)">@t.Name</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="field">
+                                            <label>Giảng viên kỳ sau (có thể chọn GV mới)</label>
+                                            <select name="targetInstructorId" required>
+                                                <option value="">— Chọn giảng viên —</option>
+                                                @foreach (var i in Model.Instructors)
+                                                {
+                                                    <option value="@i.Id">@i.FullName — @i.Department</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="field">
+                                            <label>Sĩ số tối đa (@Model.MinClassSize–@Model.MaxClassSize SV)</label>
+                                            <input name="capacity" type="number" min="@Model.MinClassSize" max="@Model.MaxClassSize" value="@co.MaxCapacity" required />
+                                        </div>
+                                        <div class="field" style="grid-column: 1 / -1">
+                                            <label>Chọn các môn học kỳ @(co.SemesterNo + 1) của ngành @co.FacultyName</label>
+                                            <div class="bulk-picker__grid" style="max-height: 140px">
+                                                @foreach (var fc in facCourses)
+                                                {
+                                                    <label class="bulk-picker__item">
+                                                        <input type="checkbox" name="targetCourseIds" value="@fc.Id" />
+                                                        <span><span class="code">@fc.CourseCode</span> @fc.Name</span>
+                                                    </label>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="field" style="grid-column: 1 / -1">
+                                            <label class="check">
+                                                <input type="checkbox" name="onlyPassed" value="true" checked />
+                                                <input type="hidden" name="onlyPassed" value="false" />
+                                                <span>Chỉ chuyển sinh viên đã <strong>Pass (≥ 5.0)</strong> các môn kỳ hiện tại (SV trượt tự ở lại học lại)</span>
+                                            </label>
+                                        </div>
+                                        <div class="field" style="grid-column: 1 / -1">
+                                            <label class="check">
+                                                <input type="checkbox" name="autoMergeIfUnderfilled" value="true" />
+                                                <input type="hidden" name="autoMergeIfUnderfilled" value="false" />
+                                                <span>Nếu số SV đạt &lt; @Model.MinClassSize (thiếu sĩ số), <strong>tự động tách và bù vào các lớp cùng ngành chưa đầy</strong></span>
+                                            </label>
+                                        </div>
+                                        <div class="btn-row"><button class="btn btn--primary btn--sm" type="submit">Lên Học kỳ @(co.SemesterNo + 1) cho lớp @co.CohortName</button></div>
+                                    </form>
+                                </details>
+                            }
+                        }
+
+                        <details style="margin-top: var(--s-4)">
+                            <summary style="cursor:pointer" class="t-small"><strong>Danh sách @co.Members.Count sinh viên thuộc lớp chính quy @co.CohortName</strong></summary>
+                            @if (co.Members.Count == 0)
+                            {
+                                <p class="empty" style="margin-top: var(--s-2)">Chưa có sinh viên trong lớp chính quy này.</p>
+                            }
+                            else
+                            {
+                                <div class="table-scroll" style="margin-top: var(--s-2)">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Mã SV</th>
+                                                <th scope="col">Họ và tên</th>
+                                                <th scope="col">Gmail xác thực</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody data-expand-list="10" data-expand-step="15" data-expand-unit="sinh viên" data-expand-head="0">
+                                        @foreach (var m in co.Members)
+                                        {
+                                            <tr>
+                                                <td><span class="code">@m.StudentCode</span></td>
+                                                <td class="who__name">@m.FullName</td>
+                                                <td class="muted">@(m.LinkedGmail ?? m.Email)</td>
+                                            </tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </details>
+                    </div>
+                </details>
+            }
+            </div>
+        }
+    }
+    else
+    {
+        @if (Model.Classes.Count == 0)
+        {
+            <p class="empty">Không có lớp-môn nào khớp bộ lọc.</p>
+        }
+        else
+        {
+            <div class="stack-panels" data-expand-list="8" data-expand-step="10" data-expand-unit="lớp-môn">
+            @foreach (var cls in Model.Classes)
+            {
+                var isClosed = cls.Locked || cls.TermClosed;
+                var isFull = !isClosed && cls.ActiveStudentCount >= cls.Capacity;
+                var isHighlighted = Model.HighlightClassId == cls.Id;
+                var availableStudents = Model.CanManage && !isClosed && !isFull
+                    ? Model.ActiveStudents.Where(s => !cls.Students.Any(x => x.StudentId == s.Id)).ToList()
+                    : [];
+                <details class="class-card" open="@isHighlighted" style="@(isHighlighted ? "border: 2px solid var(--p-accent);" : "")">
+                    <summary class="class-card__summary">
+                        <div class="class-card__title">
+                            <span class="code">@cls.SectionCode</span>
+                            <strong>@cls.CourseCode — @cls.CourseName</strong>
+                            @if (!string.IsNullOrWhiteSpace(cls.CohortName))
+                            {
+                                <span class="badge badge--accent">Lớp @cls.CohortName · Kỳ @cls.SemesterNo</span>
+                            }
+                            <span class="badge badge--muted">@cls.FacultyName</span>
+                        </div>
+                        <div class="class-card__meta">
+                            <span class="muted">GV: <strong>@cls.InstructorName</strong></span>
+                            <span class="badge @(cls.IsUnderfilled ? "badge--error" : "badge--accent")">@cls.ActiveStudentCount / @cls.Capacity SV</span>
+                            @if (cls.PassedStudentCount > 0 || cls.FailedStudentCount > 0)
+                            {
+                                <span class="badge badge--success">Đạt: @cls.PassedStudentCount</span>
+                                @if (cls.FailedStudentCount > 0) { <span class="badge badge--error">Chưa đạt: @cls.FailedStudentCount</span> }
+                            }
+                            <span class="badge @(isClosed ? "badge--error" : isFull ? "badge--warning" : "badge--success")">
+                                @(isClosed ? "Đã khóa / Hoàn tất" : isFull ? "Đủ sĩ số" : "Đang mở")
+                            </span>
+                        </div>
+                    </summary>
+
+                    <div class="class-card__body">
+                        <div class="class-card__info">
+                            <div><span class="muted">Học kỳ:</span> <strong>@cls.TermName</strong> · <span class="muted">Tín chỉ:</span> <strong>@cls.Credits</strong></div>
+                            <div>
+                                <span class="muted">Lịch học (24h):</span>
+                                <strong>@(cls.ScheduleSummaries.Count == 0 ? "Chưa xếp lịch" : string.Join(" · ", cls.ScheduleSummaries))</strong>
+                            </div>
+                            <div class="row-actions" style="justify-content: flex-start; margin-top: var(--s-2); flex-wrap: wrap;">
+                                <a class="btn btn--secondary btn--sm" asp-controller="Academic" asp-action="Index" asp-route-section="@cls.Id">Điểm danh &amp; Điểm</a>
+                                <a class="btn btn--secondary btn--sm" asp-controller="Notifications" asp-action="Index" asp-route-sectionId="@cls.Id">Gửi Gmail cả lớp</a>
+                                @if (Model.CanManage)
+                                {
+                                    <a class="btn btn--secondary btn--sm" asp-action="Edit" asp-route-id="@cls.Id">Sửa lớp / Đổi GV</a>
+                                    <form asp-action="Delete" asp-route-id="@cls.Id" method="post" data-confirm="Xóa lớp @cls.SectionCode?">
+                                        <button class="btn btn--secondary btn--sm is-danger" type="submit">Xóa lớp</button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+
+                        @if (Model.CanManage && !isClosed && !isFull)
+                        {
+                            var secUnassignedCount = availableStudents.Count(s =>
+                                !Model.StudentCurrentClassMap.TryGetValue(s.Id, out var cName) || string.IsNullOrWhiteSpace(cName));
+                            <details class="bulk-box" open="@(isHighlighted && cls.ActiveStudentCount == 0)">
+                                <summary class="bulk-box__head">
+                                    <strong>+ Thêm nhiều học sinh vào lớp @cls.SectionCode cùng lúc</strong>
+                                    <span class="badge badge--muted">Còn trống @(cls.Capacity - cls.ActiveStudentCount) chỗ · Sắp xếp theo số mã SV</span>
+                                </summary>
+                                <form asp-action="BulkEnroll" method="post" class="bulk-picker" data-bulk-picker style="margin-top: var(--s-3)">
+                                    <input type="hidden" name="sectionId" value="@cls.Id" />
+                                    <div class="bulk-picker__bar">
+                                        <input type="search" class="bulk-picker__search" data-bulk-search placeholder="Tìm nhanh số mã SV, họ tên hoặc gõ 'chưa có lớp'..." />
+                                        @if (secUnassignedCount > 0)
+                                        {
+                                            <button type="button" class="btn btn--secondary btn--sm" data-bulk-unassigned-only>Chỉ hiện chưa có lớp (@secUnassignedCount)</button>
+                                        }
+                                        <button type="button" class="btn btn--secondary btn--sm" data-bulk-select-all>Chọn tất cả đang hiện</button>
+                                        <button type="button" class="btn btn--secondary btn--sm" data-bulk-clear>Bỏ chọn</button>
+                                        <span class="badge badge--accent" data-bulk-count>Đã chọn: 0 SV</span>
+                                    </div>
+                                    <div class="bulk-picker__grid">
+                                        @foreach (var st in availableStudents)
+                                        {
+                                            var curCls = Model.StudentCurrentClassMap.TryGetValue(st.Id, out var cLbl) ? cLbl : "";
+                                            var isUnassigned = string.IsNullOrWhiteSpace(curCls);
+                                            <label class="bulk-picker__item @(isUnassigned ? "is-unassigned" : "")"
+                                                   data-unassigned="@(isUnassigned ? "1" : "0")"
+                                                   data-bulk-label="@($"{st.StudentCode} {st.FullName} {st.Email} {(isUnassigned ? "chưa có lớp chua co lop" : curCls)}".ToLowerInvariant())">
+                                                <input type="checkbox" name="studentIds" value="@st.Id" />
+                                                <span class="bulk-picker__text">
+                                                    <span class="code">@st.StudentCode</span>
+                                                    <span>@st.FullName</span>
+                                                    @if (isUnassigned)
+                                                    {
+                                                        <span class="badge badge--warning bulk-picker__note">Chưa có lớp</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="bulk-picker__class-tag">@curCls</span>
+                                                    }
+                                                </span>
+                                            </label>
+                                        }
+                                    </div>
+                                    <div class="bulk-picker__foot">
+                                        <input type="text" name="note" placeholder="Ghi chú xếp lớp (tùy chọn)..." maxlength="200" />
+                                        <button class="btn btn--primary btn--sm" type="submit">Thêm các học sinh đã chọn</button>
+                                    </div>
+                                </form>
+                            </details>
+                        }
+
+                        @if (cls.Students.Count == 0)
+                        {
+                            <p class="empty" style="margin-top: var(--s-3)">Lớp hiện chưa có học sinh nào.</p>
+                        }
+                        else
+                        {
+                            <div class="table-scroll" style="margin-top: var(--s-3)">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Mã SV</th>
+                                            <th scope="col">Học sinh / Sinh viên</th>
+                                            <th scope="col">Gmail liên kết</th>
+                                            @if (Model.CanManage) { <th scope="col"><span class="sr-only">Gỡ</span></th> }
+                                        </tr>
+                                    </thead>
+                                    <tbody data-expand-list="10" data-expand-step="15" data-expand-unit="sinh viên" data-expand-head="0">
+                                    @foreach (var st in cls.Students)
+                                    {
+                                        <tr>
+                                            <td><span class="code">@st.StudentCode</span></td>
+                                            <td><span class="who__name">@st.FullName</span><span class="who__sub">@st.Email</span></td>
+                                            <td>@(st.LinkedGmail ?? "—")</td>
+                                            @if (Model.CanManage)
+                                            {
+                                                <td>
+                                                    <form asp-action="RemoveStudent" method="post" style="margin:0" data-confirm="Gỡ @st.FullName khỏi lớp @cls.SectionCode?">
+                                                        <input type="hidden" name="sectionId" value="@cls.Id" />
+                                                        <input type="hidden" name="studentId" value="@st.StudentId" />
+                                                        <button class="btn btn--secondary btn--sm is-danger" type="submit">Gỡ</button>
+                                                    </form>
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </details>
+            }
+            </div>
+        }
+    }
+</section>
+
+@section Scripts {
+    <script>
+        // Dynamically filter courses in "Create Cohort" so ONLY courses of the selected single Faculty are selectable!
+        const facSelect = document.getElementById('cohortFaculty');
+        const courseGrid = document.getElementById('cohortCourseGrid');
+        if (facSelect && courseGrid) {
+            const items = Array.from(courseGrid.querySelectorAll('[data-course-fac]'));
+            const syncCourses = () => {
+                const fid = facSelect.value;
+                items.forEach(item => {
+                    const match = fid && item.dataset.courseFac === fid;
+                    item.hidden = !match;
+                    const cb = item.querySelector('input[type="checkbox"]');
+                    if (cb && !match) cb.checked = false;
+                });
+            };
+            facSelect.addEventListener('change', syncCourses);
+            syncCourses();
+        }
+    </script>
+}

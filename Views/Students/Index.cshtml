@@ -1,0 +1,623 @@
+@model IReadOnlyList<Student>
+@inject IPermissionChecker Permissions
+@{
+    ViewData["Title"] = "Sinh viên";
+    var canManage = await Permissions.HasPermissionAsync(User, AppPolicies.ManageStudents);
+    var canDelete = await Permissions.HasPermissionAsync(User, AppPolicies.DeleteStudents);
+    var userGmails = ViewBag.UserGmails as Dictionary<int, (string? LinkedGmail, DateTime? GmailVerifiedAtUtc)> ?? new();
+    var studentMeta = ViewBag.StudentMeta as Dictionary<int, StudentHierarchyMeta> ?? new();
+    var classOptions = ViewBag.ClassOptions as IReadOnlyList<ClassSection> ?? [];
+    var openClassOptions = ViewBag.OpenClassOptions as List<(int Id, string Label, int Remaining)> ?? [];
+    var cohortOptions = ViewBag.CohortOptions as List<(string Label, int Count)> ?? [];
+    var facultyOptions = ViewBag.FacultyOptions as List<string> ?? [];
+    var groupedStudents = ViewBag.GroupedStudents as List<(string GroupTitle, string GroupSubtitle, List<Student> Items)> ?? [];
+    var highlightCode = ViewBag.HighlightStudentCode as string;
+
+    var tab = ViewBag.Tab as string ?? "all";
+    var sort = ViewBag.Sort as string ?? "newest";
+    var group = ViewBag.Group as string ?? "none";
+    var cohortFilter = ViewBag.CohortFilter as string ?? string.Empty;
+    var facultyFilter = ViewBag.FacultyFilter as string ?? string.Empty;
+    var classFilter = ViewBag.ClassFilter as int?;
+    var q = ViewBag.Query as string ?? string.Empty;
+    var statusFilter = ViewBag.StatusFilter as string ?? string.Empty;
+    var gmailFilter = ViewBag.GmailFilter as string ?? string.Empty;
+
+    var pageNum = ViewBag.Page as int? ?? 1;
+    var pageSize = ViewBag.PageSize as int? ?? 15;
+    var totalFiltered = ViewBag.TotalFilteredCount as int? ?? Model.Count;
+    var totalPages = ViewBag.TotalPages as int? ?? 1;
+
+    var totalCount = ViewBag.TotalCount as int? ?? Model.Count;
+    var newOrUnassignedCount = ViewBag.NewOrUnassignedCount as int? ?? 0;
+    var activeCount = ViewBag.ActiveCount as int? ?? Model.Count;
+    var multiClassCount = ViewBag.MultiClassCount as int? ?? 0;
+    var graduatedCount = ViewBag.GraduatedCount as int? ?? 0;
+    var deferredCount = ViewBag.DeferredCount as int? ?? 0;
+    var suspendedCount = ViewBag.SuspendedCount as int? ?? 0;
+    var withdrawnCount = ViewBag.WithdrawnCount as int? ?? 0;
+    var inactiveCount = ViewBag.InactiveCount as int? ?? 0;
+    var verifiedGmailCount = ViewBag.VerifiedGmailCount as int? ?? 0;
+    var pending = ViewBag.PendingCreation as AdminPendingCreationViewModel;
+    var otpError = ViewBag.OtpError as string;
+
+    var hasAnyFilter = !string.IsNullOrWhiteSpace(q)
+        || !string.IsNullOrWhiteSpace(cohortFilter)
+        || !string.IsNullOrWhiteSpace(facultyFilter)
+        || !string.IsNullOrWhiteSpace(statusFilter)
+        || !string.IsNullOrWhiteSpace(gmailFilter)
+        || classFilter.HasValue;
+
+    string StatusLabel(string st) => st switch
+    {
+        StudentStatus.Active => "Đang học",
+        StudentStatus.Deferred => "Bảo lưu",
+        StudentStatus.Suspended => "Đình chỉ",
+        StudentStatus.Graduated => "Tốt nghiệp",
+        StudentStatus.Withdrawn => "Thôi học",
+        _ => st
+    };
+
+    string StatusBadge(string st) => st switch
+    {
+        StudentStatus.Active => "badge--success",
+        StudentStatus.Graduated => "badge--accent",
+        StudentStatus.Deferred => "badge--warning",
+        StudentStatus.Suspended => "badge--error",
+        _ => "badge--muted"
+    };
+
+    var rangeStart = totalFiltered == 0 ? 0 : ((pageNum - 1) * pageSize) + 1;
+    var rangeEnd = Math.Min(totalFiltered, pageNum * pageSize);
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Đào tạo</p>
+        <h1>Sinh viên</h1>
+        <p class="page-head__lead">
+            Quản lý <strong>@totalCount hồ sơ</strong> theo khóa nhập học, khoa/ngành và trạng thái. Sinh viên mới tạo luôn hiển thị ở dòng đầu và nằm gọn trong hàng đợi <strong>Mới &amp; Chờ xếp lớp</strong>.
+        </p>
+    </div>
+    <div class="btn-row">
+        <a class="btn btn--secondary" asp-controller="Classes" asp-action="Index">Quản lý lớp</a>
+        @if (canManage)
+        {
+            <a class="btn btn--secondary" asp-controller="DataTransfer" asp-action="Index">Nhập / Xuất CSV</a>
+        }
+    </div>
+</div>
+
+<div class="stats stats--4">
+    <a class="card" asp-action="Index" asp-route-tab="all" asp-route-group="@group" asp-route-sort="@sort">
+        <span class="stat__label">Tổng sinh viên</span>
+        <span class="stat__value">@totalCount</span>
+        <span class="stat__foot muted">@cohortOptions.Count khóa nhập học</span>
+    </a>
+    <a class="card" asp-action="Index" asp-route-tab="new" asp-route-group="@group" asp-route-sort="newest" style="@(newOrUnassignedCount > 0 ? "border-color: color-mix(in oklab, var(--p-accent) 45%, var(--line));" : "")">
+        <span class="stat__label">Mới &amp; Chờ xếp lớp</span>
+        <span class="stat__value" style="@(newOrUnassignedCount > 0 ? "color: var(--p-accent)" : "")">@newOrUnassignedCount</span>
+        <span class="stat__foot">@(newOrUnassignedCount > 0 ? "Xem & xếp lớp ngay →" : "Đã xếp lớp đầy đủ")</span>
+    </a>
+    <a class="card" asp-action="Index" asp-route-tab="active" asp-route-group="@group" asp-route-sort="@sort">
+        <span class="stat__label">Đang theo học</span>
+        <span class="stat__value">@activeCount</span>
+        <span class="stat__foot muted">@graduatedCount tốt nghiệp · @deferredCount bảo lưu · @suspendedCount đình chỉ · @withdrawnCount thôi học</span>
+    </a>
+    <div class="card m-nolift">
+        <span class="stat__label">Gmail đã xác thực</span>
+        <span class="stat__value">@verifiedGmailCount</span>
+        <span class="stat__foot muted">Trên tổng @totalCount sinh viên</span>
+    </div>
+</div>
+
+@if (canManage && pending is not null)
+{
+    <section class="card m-nolift" id="otp-verify-card" style="border: 2px solid var(--accent); margin-bottom: var(--s-5);" aria-labelledby="otp-verify-h">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Bước 2 / 2 · Xác thực OTP Gmail</span>
+                <h2 id="otp-verify-h">Nhập mã OTP để hoàn tất tạo Sinh viên</h2>
+            </div>
+            <span class="badge badge--warning">Chờ nhập mã OTP (10 phút)</span>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(pending.NoticeMessage))
+        {
+            <div class="status-banner status-banner--ok" style="margin-bottom: var(--s-4)">
+                <span>@pending.NoticeMessage</span>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(otpError))
+        {
+            <div class="alert alert--error" role="alert" style="margin-bottom: var(--s-4)">@otpError</div>
+        }
+
+        <div class="summary-strip" style="margin-bottom: var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-4); padding: var(--s-3) var(--s-4); background: var(--surface-alt); border-radius: var(--r-md);">
+            <span><strong>Sinh viên:</strong> @pending.FullName</span>
+            <span><strong>@pending.DetailSummary</strong></span>
+            <span><strong>Gmail nhận OTP:</strong> <span class="code">@pending.Email</span></span>
+        </div>
+
+        <form asp-action="ConfirmCreate" method="post" class="form form--3" style="align-items: end">
+            <input type="hidden" name="PendingToken" value="@pending.PendingToken" />
+            <input type="hidden" name="Role" value="@pending.Role" />
+            <input type="hidden" name="ProfileCode" value="@pending.ProfileCode" />
+            <input type="hidden" name="FullName" value="@pending.FullName" />
+            <input type="hidden" name="Email" value="@pending.Email" />
+            <input type="hidden" name="MaskedGmail" value="@pending.MaskedGmail" />
+            <input type="hidden" name="DetailSummary" value="@pending.DetailSummary" />
+            <input type="hidden" name="NoticeMessage" value="@pending.NoticeMessage" />
+
+            <div class="field">
+                <label for="otpCode">Mã xác thực OTP (6 chữ số từ Gmail)</label>
+                <input id="otpCode" name="otpCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập 6 chữ số" autocomplete="one-time-code" required autofocus style="letter-spacing: 0.25em; font-weight: 700; font-size: 18px;" />
+            </div>
+            <div class="btn-row" style="grid-column: span 2;">
+                <button class="btn btn--primary" type="submit">Xác thực OTP &amp; Hoàn tất tạo sinh viên</button>
+                <a class="btn btn--secondary" asp-action="Index">Hủy &amp; nhập lại</a>
+            </div>
+        </form>
+    </section>
+}
+
+@if (canManage)
+{
+    <details class="card m-nolift" open="@(!ViewData.ModelState.IsValid && pending is null)">
+        <summary style="cursor:pointer"><strong>+ Thêm sinh viên &amp; đăng ký tài khoản (xác thực OTP Gmail)</strong></summary>
+        <p class="t-small muted" style="margin-top: var(--s-3)">
+            Hệ thống sẽ gửi mã OTP 6 chữ số tới địa chỉ Gmail bên dưới. Sau khi xác thực, sinh viên mới tự động xuất hiện ngay <strong>dòng đầu tiên</strong> và trong thẻ <strong>Mới &amp; Chờ xếp lớp</strong>.
+        </p>
+        <form asp-action="Create" method="post" class="form form--3" style="margin-top: var(--s-4)">
+            <div asp-validation-summary="All" class="field__summary field__error"></div>
+            <div class="field"><label for="StudentCode">Mã sinh viên</label><input id="StudentCode" name="StudentCode" value="@ViewData.ModelState["StudentCode"]?.AttemptedValue" placeholder="VD: SV2615" required maxlength="20" /></div>
+            <div class="field"><label for="FullName">Họ và tên</label><input id="FullName" name="FullName" value="@ViewData.ModelState["FullName"]?.AttemptedValue" placeholder="Nguyễn Văn An" required maxlength="120" autocomplete="off" /></div>
+            <div class="field"><label for="Email">Gmail đăng nhập &amp; nhận OTP (@@gmail.com)</label><input id="Email" name="Email" type="email" value="@ViewData.ModelState["Email"]?.AttemptedValue" placeholder="nguyenvanan@gmail.com" required maxlength="160" autocomplete="off" data-gmail-live /><span class="field-hint" data-gmail-feedback></span></div>
+            <div class="field"><label for="InitialPassword">Mật khẩu ban đầu (từ 6 ký tự)</label><input id="InitialPassword" name="initialPassword" type="password" minlength="6" maxlength="128" required autocomplete="new-password" /></div>
+            <div class="field"><label for="PhoneNumber">Số điện thoại</label><input id="PhoneNumber" name="PhoneNumber" type="tel" value="@ViewData.ModelState["PhoneNumber"]?.AttemptedValue" placeholder="09xxxxxxxx" maxlength="30" /></div>
+            <div class="field"><label for="EnrolledOn">Ngày nhập học</label><input id="EnrolledOn" name="EnrolledOn" type="date" value="@(ViewData.ModelState["EnrolledOn"]?.AttemptedValue ?? DateTime.Today.ToString("yyyy-MM-dd"))" /></div>
+            <div class="btn-row"><button class="btn btn--primary" type="submit">Gửi mã OTP xác thực Gmail</button></div>
+        </form>
+    </details>
+}
+
+<section class="card m-nolift" aria-labelledby="list-h">
+    <div class="card__head">
+        <div>
+            <span class="t-label">Danh bạ sinh viên · Mặc định mới nhất lên đầu</span>
+            <h2 id="list-h">Danh sách sinh viên (@totalFiltered / @totalCount)</h2>
+        </div>
+        <div class="view-pills" role="group" aria-label="Chế độ phân nhóm">
+            <a class="view-pill @(group == "none" ? "is-active" : "")"
+               asp-action="Index" asp-route-tab="@tab" asp-route-q="@q" asp-route-cohort="@cohortFilter" asp-route-faculty="@facultyFilter" asp-route-status="@statusFilter" asp-route-classId="@classFilter" asp-route-gmail="@gmailFilter" asp-route-sort="@sort" asp-route-group="none" asp-route-pageSize="@pageSize">
+                Bảng phân trang
+            </a>
+            <a class="view-pill @(group == "cohort" ? "is-active" : "")"
+               asp-action="Index" asp-route-tab="@tab" asp-route-q="@q" asp-route-cohort="@cohortFilter" asp-route-faculty="@facultyFilter" asp-route-status="@statusFilter" asp-route-classId="@classFilter" asp-route-gmail="@gmailFilter" asp-route-sort="@sort" asp-route-group="cohort">
+                Nhóm theo Khóa
+            </a>
+            <a class="view-pill @(group == "faculty" ? "is-active" : "")"
+               asp-action="Index" asp-route-tab="@tab" asp-route-q="@q" asp-route-cohort="@cohortFilter" asp-route-faculty="@facultyFilter" asp-route-status="@statusFilter" asp-route-classId="@classFilter" asp-route-gmail="@gmailFilter" asp-route-sort="@sort" asp-route-group="faculty">
+                Nhóm theo Khoa
+            </a>
+            <a class="view-pill @(group == "status" ? "is-active" : "")"
+               asp-action="Index" asp-route-tab="@tab" asp-route-q="@q" asp-route-cohort="@cohortFilter" asp-route-faculty="@facultyFilter" asp-route-status="@statusFilter" asp-route-classId="@classFilter" asp-route-gmail="@gmailFilter" asp-route-sort="@sort" asp-route-group="status">
+                Nhóm theo Trạng thái
+            </a>
+        </div>
+    </div>
+
+    <div class="tab-strip" role="tablist" aria-label="Phân loại nhanh sinh viên">
+        <a class="tab-pill @(tab == "all" ? "is-active" : "")"
+           asp-action="Index" asp-route-tab="all" asp-route-group="@group" asp-route-sort="@sort" asp-route-pageSize="@pageSize">
+            Tất cả <span class="tab-pill__cnt">@totalCount</span>
+        </a>
+        <a class="tab-pill @(tab == "new" ? "is-active" : "") @(newOrUnassignedCount > 0 ? "tab-pill--highlight" : "")"
+           asp-action="Index" asp-route-tab="new" asp-route-group="@group" asp-route-sort="newest" asp-route-pageSize="@pageSize">
+            Mới &amp; Chờ xếp lớp <span class="tab-pill__cnt">@newOrUnassignedCount</span>
+        </a>
+        <a class="tab-pill @(tab == "active" ? "is-active" : "")"
+           asp-action="Index" asp-route-tab="active" asp-route-group="@group" asp-route-sort="@sort" asp-route-pageSize="@pageSize">
+            Đang học <span class="tab-pill__cnt">@activeCount</span>
+        </a>
+        <a class="tab-pill @(tab == "multi" ? "is-active" : "")"
+           asp-action="Index" asp-route-tab="multi" asp-route-group="@group" asp-route-sort="@sort" asp-route-pageSize="@pageSize">
+            Học 2 lớp (Vượt/Lại) <span class="tab-pill__cnt">@multiClassCount</span>
+        </a>
+        <a class="tab-pill @(tab == "graduated" ? "is-active" : "")"
+           asp-action="Index" asp-route-tab="graduated" asp-route-group="@group" asp-route-sort="@sort" asp-route-pageSize="@pageSize">
+            Tốt nghiệp <span class="tab-pill__cnt">@graduatedCount</span>
+        </a>
+        <a class="tab-pill @(tab == "inactive" ? "is-active" : "")"
+           asp-action="Index" asp-route-tab="inactive" asp-route-group="@group" asp-route-sort="@sort" asp-route-pageSize="@pageSize">
+            Bảo lưu · Đình chỉ · Thôi học <span class="tab-pill__cnt">@inactiveCount</span>
+        </a>
+    </div>
+
+    <form method="get" class="filter-bar">
+        <input type="hidden" name="tab" value="@tab" />
+        <input type="hidden" name="group" value="@group" />
+        <div class="field" style="flex: 1 1 220px; min-width: 200px;">
+            <label for="q">Tìm kiếm nhanh</label>
+            <input id="q" name="q" type="search" value="@q" placeholder="Tên, mã SV, khóa, khoa, lớp, Gmail, SĐT..." />
+        </div>
+        <div class="field" style="min-width: 140px">
+            <label for="cohort">Khóa nhập học</label>
+            <select id="cohort" name="cohort">
+                <option value="">Tất cả khóa</option>
+                @foreach (var co in cohortOptions)
+                {
+                    <option value="@co.Label" selected="@(string.Equals(cohortFilter, co.Label, StringComparison.OrdinalIgnoreCase))">@co.Label (@co.Count)</option>
+                }
+            </select>
+        </div>
+        <div class="field" style="min-width: 180px">
+            <label for="faculty">Khoa / Ngành</label>
+            <select id="faculty" name="faculty">
+                <option value="">Tất cả khoa / ngành</option>
+                <option value="unassigned" selected="@(facultyFilter == "unassigned")">Chưa xếp lớp / Chưa gắn khoa</option>
+                @foreach (var fac in facultyOptions)
+                {
+                    <option value="@fac" selected="@(string.Equals(facultyFilter, fac, StringComparison.OrdinalIgnoreCase))">@fac</option>
+                }
+            </select>
+        </div>
+        <div class="field" style="min-width: 160px">
+            <label for="classId">Theo lớp</label>
+            <select id="classId" name="classId">
+                <option value="">Tất cả lớp</option>
+                <option value="-1" selected="@(classFilter == -1)">Chưa xếp lớp nào</option>
+                @foreach (var sec in classOptions)
+                {
+                    <option value="@sec.Id" selected="@(classFilter == sec.Id)">@sec.SectionCode</option>
+                }
+            </select>
+        </div>
+        <div class="field" style="min-width: 145px">
+            <label for="status">Trạng thái</label>
+            <select id="status" name="status">
+                <option value="">Tất cả</option>
+                @foreach (var st in StudentStatus.All)
+                {
+                    <option value="@st" selected="@(statusFilter == st)">@StatusLabel(st)</option>
+                }
+            </select>
+        </div>
+        <div class="field" style="min-width: 175px">
+            <label for="sort">Sắp xếp</label>
+            <select id="sort" name="sort">
+                <option value="newest" selected="@(sort == "newest")">Mới nhất lên đầu</option>
+                <option value="unassigned" selected="@(sort == "unassigned")">Chưa xếp lớp lên đầu</option>
+                <option value="name" selected="@(sort == "name")">Tên A → Z</option>
+                <option value="code" selected="@(sort == "code")">Mã sinh viên A → Z</option>
+            </select>
+        </div>
+        @if (group == "none")
+        {
+            <div class="field" style="min-width: 110px">
+                <label for="pageSize">Mỗi trang</label>
+                <select id="pageSize" name="pageSize">
+                    @foreach (var sz in new[] { 15, 30, 50, 100 })
+                    {
+                        <option value="@sz" selected="@(pageSize == sz)">@sz SV</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="btn-row">
+            <button class="btn btn--primary btn--sm" type="submit">Lọc</button>
+            @if (hasAnyFilter || tab != "all" || sort != "newest")
+            {
+                <a class="btn btn--secondary btn--sm" asp-action="Index" asp-route-group="@group">Đặt lại</a>
+            }
+        </div>
+    </form>
+
+    @if (canManage && totalFiltered > 0)
+    {
+        <form asp-action="BulkAction" method="post" id="studentBulkForm" class="bulk-action-bar" data-student-bulk-bar>
+            <input type="hidden" name="returnTab" value="@tab" />
+            <div class="bulk-action-bar__left">
+                <span class="badge badge--accent" data-student-selected-count>Đã chọn: 0 SV</span>
+                <button type="button" class="btn btn--secondary btn--sm" data-student-select-page>Chọn tất cả đang hiện</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-student-clear-all>Bỏ chọn</button>
+            </div>
+            <div class="bulk-action-bar__controls">
+                @if (openClassOptions.Count > 0)
+                {
+                    <select name="targetSectionId" aria-label="Chọn lớp xếp nhanh">
+                        <option value="">— Chọn lớp mở để xếp nhanh —</option>
+                        @foreach (var oc in openClassOptions)
+                        {
+                            <option value="@oc.Id">@oc.Label</option>
+                        }
+                    </select>
+                    <button type="submit" name="actionType" value="enroll" class="btn btn--primary btn--sm">Xếp vào lớp</button>
+                }
+                <select name="targetStatus" aria-label="Đổi trạng thái hàng loạt">
+                    <option value="">— Đổi trạng thái —</option>
+                    @foreach (var st in StudentStatus.All)
+                    {
+                        <option value="@st">@StatusLabel(st)</option>
+                    }
+                </select>
+                <button type="submit" name="actionType" value="status" class="btn btn--secondary btn--sm">Cập nhật trạng thái</button>
+            </div>
+        </form>
+    }
+
+    @if (totalFiltered == 0)
+    {
+        <p class="empty">Không tìm thấy sinh viên nào khớp bộ lọc hiện tại.</p>
+    }
+    else if (group == "none")
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        @if (canManage)
+                        {
+                            <th scope="col" style="width: 34px"><input type="checkbox" aria-label="Chọn tất cả sinh viên trang này" data-student-master-cb /></th>
+                        }
+                        <th scope="col">Sinh viên</th>
+                        <th scope="col">Mã SV &amp; Khóa</th>
+                        <th scope="col">Khoa &amp; Lớp đang học</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col">Gmail liên kết</th>
+                        <th scope="col">Nhập học</th>
+                        @if (canManage || canDelete) { <th scope="col"><span class="sr-only">Thao tác</span></th> }
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var s in Model)
+                {
+                    var hasGmail = s.UserId.HasValue && userGmails.TryGetValue(s.UserId.Value, out var gmailInfo) && !string.IsNullOrWhiteSpace(gmailInfo.LinkedGmail);
+                    var linkedGmail = hasGmail ? userGmails[s.UserId!.Value].LinkedGmail : null;
+                    var isVerified = hasGmail && userGmails[s.UserId!.Value].GmailVerifiedAtUtc.HasValue;
+                    studentMeta.TryGetValue(s.Id, out var meta);
+                    var isJustCreated = !string.IsNullOrWhiteSpace(highlightCode) && string.Equals(s.StudentCode, highlightCode, StringComparison.OrdinalIgnoreCase);
+                    <tr class="@(isJustCreated ? "row-highlight" : "")">
+                        @if (canManage)
+                        {
+                            <td><input type="checkbox" name="studentIds" value="@s.Id" form="studentBulkForm" data-student-row-cb aria-label="Chọn @s.FullName" /></td>
+                        }
+                        <td>
+                            <span class="who">
+                                <span class="who__avatar" aria-hidden="true">@s.FullName[..1]</span>
+                                <span>
+                                    <span class="who__name">
+                                        @s.FullName
+                                        @if (isJustCreated)
+                                        {
+                                            <span class="badge badge--success" style="margin-left: 6px">Vừa tạo</span>
+                                        }
+                                        else if (meta?.IsRecentlyAdded == true)
+                                        {
+                                            <span class="badge badge--accent" style="margin-left: 6px">Mới</span>
+                                        }
+                                    </span>
+                                    <span class="who__sub">@s.Email@(string.IsNullOrWhiteSpace(s.PhoneNumber) ? "" : $" · {s.PhoneNumber}")</span>
+                                </span>
+                            </span>
+                        </td>
+                        <td>
+                            <span class="code">@s.StudentCode</span>
+                            @if (!string.IsNullOrWhiteSpace(meta?.CohortLabel))
+                            {
+                                <span class="who__sub">@meta.CohortLabel</span>
+                            }
+                        </td>
+                        <td>
+                            @if (meta is not null && meta.ClassCount > 0)
+                            {
+                                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                                    <a class="link" asp-controller="Classes" asp-action="Index" asp-route-q="@s.StudentCode">
+                                        <strong>@meta.ClassCount lớp · @string.Join(" + ", meta.ClassCodes)</strong>
+                                    </a>
+                                    @if (!string.IsNullOrWhiteSpace(meta.MultiClassBadge))
+                                    {
+                                        var badgeCls = meta.MultiClassBadge.Contains("vượt", StringComparison.OrdinalIgnoreCase) ? "badge--accent" : "badge--warning";
+                                        <span class="badge @badgeCls">@meta.MultiClassBadge</span>
+                                    }
+                                </div>
+                                @if (meta.SubjectCodes is { Count: > 0 })
+                                {
+                                    <span class="who__sub">@meta.SubjectCodes.Count môn: @string.Join(", ", meta.SubjectCodes)</span>
+                                }
+                                @if (meta.FacultyNames.Count > 0)
+                                {
+                                    <span class="who__sub">@string.Join(" · ", meta.FacultyNames)</span>
+                                }
+                            }
+                            else if (s.Status == StudentStatus.Active)
+                            {
+                                <span class="badge badge--warning">Chờ xếp lớp</span>
+                            }
+                            else
+                            {
+                                <span class="muted">—</span>
+                            }
+                        </td>
+                        <td><span class="badge @StatusBadge(s.Status)">@StatusLabel(s.Status)</span></td>
+                        <td>
+                            @if (hasGmail)
+                            {
+                                <span class="who__sub" style="color: var(--ink)">@linkedGmail</span>
+                                <span class="badge @(isVerified ? "badge--success" : "badge--warning")">@(isVerified ? "Đã xác thực" : "Chờ xác thực")</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--muted">Chưa liên kết</span>
+                            }
+                        </td>
+                        <td class="muted" style="white-space: nowrap">@s.EnrolledOn.ToString("dd/MM/yyyy")</td>
+                        @if (canManage || canDelete)
+                        {
+                            <td>
+                                <div class="row-actions">
+                                    @if (canManage && hasGmail && !isVerified)
+                                    {
+                                        <form asp-action="SendGmailVerification" asp-route-id="@s.Id" method="post" data-confirm="Gửi email xác thực 1 chạm tới @linkedGmail?"><button class="btn btn--secondary btn--sm" type="submit">Xác thực Gmail</button></form>
+                                    }
+                                    @if (canManage)
+                                    {
+                                        <a class="btn btn--secondary btn--sm" asp-action="Edit" asp-route-id="@s.Id">Sửa</a>
+                                    }
+                                    @if (canDelete)
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@s.Id" method="post" data-confirm="Xóa sinh viên @s.FullName?"><button class="btn btn--secondary btn--sm is-danger" type="submit">Xóa</button></form>
+                                    }
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="pager" aria-label="Phân trang danh sách sinh viên">
+            <span class="pager__meta">Hiển thị <strong>@rangeStart–@rangeEnd</strong> trong tổng <strong>@totalFiltered</strong> sinh viên · Trang <strong>@pageNum / @totalPages</strong></span>
+            @if (totalPages > 1)
+            {
+                <div class="btn-row">
+                    @if (pageNum > 1)
+                    {
+                        <a class="btn btn--secondary btn--sm"
+                           asp-action="Index" asp-route-tab="@tab" asp-route-q="@q" asp-route-cohort="@cohortFilter" asp-route-faculty="@facultyFilter" asp-route-status="@statusFilter" asp-route-classId="@classFilter" asp-route-gmail="@gmailFilter" asp-route-sort="@sort" asp-route-group="none" asp-route-pageSize="@pageSize" asp-route-page="@(pageNum - 1)">
+                            ← Trang trước
+                        </a>
+                    }
+                    @{
+                        var startP = Math.Max(1, pageNum - 2);
+                        var endP = Math.Min(totalPages, startP + 4);
+                        startP = Math.Max(1, endP - 4);
+                    }
+                    @for (var p = startP; p <= endP; p++)
+                    {
+                        <a class="btn @(p == pageNum ? "btn--primary" : "btn--secondary") btn--sm"
+                           asp-action="Index" asp-route-tab="@tab" asp-route-q="@q" asp-route-cohort="@cohortFilter" asp-route-faculty="@facultyFilter" asp-route-status="@statusFilter" asp-route-classId="@classFilter" asp-route-gmail="@gmailFilter" asp-route-sort="@sort" asp-route-group="none" asp-route-pageSize="@pageSize" asp-route-page="@p">
+                            @p
+                        </a>
+                    }
+                    @if (pageNum < totalPages)
+                    {
+                        <a class="btn btn--secondary btn--sm"
+                           asp-action="Index" asp-route-tab="@tab" asp-route-q="@q" asp-route-cohort="@cohortFilter" asp-route-faculty="@facultyFilter" asp-route-status="@statusFilter" asp-route-classId="@classFilter" asp-route-gmail="@gmailFilter" asp-route-sort="@sort" asp-route-group="none" asp-route-pageSize="@pageSize" asp-route-page="@(pageNum + 1)">
+                            Trang sau →
+                        </a>
+                    }
+                </div>
+            }
+        </nav>
+    }
+    else
+    {
+        <div class="stack-panels">
+            @{ var gIdx = 0; }
+            @foreach (var grp in groupedStudents)
+            {
+                var openByDefault = gIdx < 2 || grp.GroupTitle.Contains("Chờ xếp lớp", StringComparison.OrdinalIgnoreCase) || grp.GroupTitle.Contains("Chưa", StringComparison.OrdinalIgnoreCase);
+                gIdx++;
+                <details class="class-card" open="@openByDefault">
+                    <summary class="class-card__summary">
+                        <div class="class-card__title">
+                            <strong>@grp.GroupTitle</strong>
+                            <span class="badge @(grp.GroupTitle.Contains("Chờ xếp lớp") ? "badge--warning" : "badge--accent")">@grp.Items.Count sinh viên</span>
+                        </div>
+                        <span class="t-small muted">@grp.GroupSubtitle</span>
+                    </summary>
+                    <div class="class-card__body">
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        @if (canManage) { <th scope="col" style="width: 34px"><span class="sr-only">Chọn</span></th> }
+                                        <th scope="col">Sinh viên</th>
+                                        <th scope="col">Mã SV &amp; Khóa</th>
+                                        <th scope="col">Lớp đang học</th>
+                                        <th scope="col">Trạng thái</th>
+                                        <th scope="col">Nhập học</th>
+                                        @if (canManage || canDelete) { <th scope="col"><span class="sr-only">Thao tác</span></th> }
+                                    </tr>
+                                </thead>
+                                <tbody data-expand-list="10" data-expand-step="15" data-expand-unit="sinh viên" data-expand-head="0">
+                                @foreach (var s in grp.Items)
+                                {
+                                    studentMeta.TryGetValue(s.Id, out var meta);
+                                    var isJustCreated = !string.IsNullOrWhiteSpace(highlightCode) && string.Equals(s.StudentCode, highlightCode, StringComparison.OrdinalIgnoreCase);
+                                    <tr class="@(isJustCreated ? "row-highlight" : "")">
+                                        @if (canManage)
+                                        {
+                                            <td><input type="checkbox" name="studentIds" value="@s.Id" form="studentBulkForm" data-student-row-cb aria-label="Chọn @s.FullName" /></td>
+                                        }
+                                        <td>
+                                            <span class="who">
+                                                <span class="who__avatar" aria-hidden="true">@s.FullName[..1]</span>
+                                                <span>
+                                                    <span class="who__name">
+                                                        @s.FullName
+                                                        @if (isJustCreated) { <span class="badge badge--success" style="margin-left: 6px">Vừa tạo</span> }
+                                                        else if (meta?.IsRecentlyAdded == true) { <span class="badge badge--accent" style="margin-left: 6px">Mới</span> }
+                                                    </span>
+                                                    <span class="who__sub">@s.Email</span>
+                                                </span>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="code">@s.StudentCode</span>
+                                            @if (!string.IsNullOrWhiteSpace(meta?.CohortLabel)) { <span class="who__sub">@meta.CohortLabel</span> }
+                                        </td>
+                                        <td>
+                                            @if (meta is not null && meta.ClassCount > 0)
+                                            {
+                                                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                                                    <a class="link" asp-controller="Classes" asp-action="Index" asp-route-q="@s.StudentCode">
+                                                        <strong>@meta.ClassCount lớp · @string.Join(" + ", meta.ClassCodes)</strong>
+                                                    </a>
+                                                    @if (!string.IsNullOrWhiteSpace(meta.MultiClassBadge))
+                                                    {
+                                                        var badgeCls = meta.MultiClassBadge.Contains("vượt", StringComparison.OrdinalIgnoreCase) ? "badge--accent" : "badge--warning";
+                                                        <span class="badge @badgeCls">@meta.MultiClassBadge</span>
+                                                    }
+                                                </div>
+                                                @if (meta.SubjectCodes is { Count: > 0 })
+                                                {
+                                                    <span class="who__sub">@meta.SubjectCodes.Count môn: @string.Join(", ", meta.SubjectCodes)</span>
+                                                }
+                                            }
+                                            else if (s.Status == StudentStatus.Active)
+                                            {
+                                                <span class="badge badge--warning">Chờ xếp lớp</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="muted">—</span>
+                                            }
+                                        </td>
+                                        <td><span class="badge @StatusBadge(s.Status)">@StatusLabel(s.Status)</span></td>
+                                        <td class="muted" style="white-space: nowrap">@s.EnrolledOn.ToString("dd/MM/yyyy")</td>
+                                        @if (canManage || canDelete)
+                                        {
+                                            <td>
+                                                <div class="row-actions">
+                                                    @if (canManage) { <a class="btn btn--secondary btn--sm" asp-action="Edit" asp-route-id="@s.Id">Sửa</a> }
+                                                    @if (canDelete)
+                                                    {
+                                                        <form asp-action="Delete" asp-route-id="@s.Id" method="post" data-confirm="Xóa sinh viên @s.FullName?"><button class="btn btn--secondary btn--sm is-danger" type="submit">Xóa</button></form>
+                                                    }
+                                                </div>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </details>
+            }
+        </div>
+    }
+</section>

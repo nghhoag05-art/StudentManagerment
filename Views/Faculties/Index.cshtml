@@ -1,0 +1,332 @@
+@model FacultiesIndexViewModel
+@{
+    ViewData["Title"] = "Khoa và Ngành đào tạo";
+}
+
+<div class="page-head">
+    <div>
+        <p class="page-head__label">@(Model.CanManage ? "Cơ cấu nhà trường" : "Phạm vi giảng dạy của tôi")</p>
+        <h1>@(Model.CanManage ? "Khoa & Ngành đào tạo" : "Khoa & Lớp phụ trách")</h1>
+        @if (Model.CanManage)
+        {
+            <p class="page-head__lead">
+                Toàn trường hiện có <strong>@Model.TotalFaculties khoa/ngành</strong> · <strong>@Model.TotalCourses môn học</strong> · <strong>@Model.TotalClasses lớp</strong> · <strong>@Model.TotalInstructors giảng viên</strong> · <strong>@Model.TotalStudents sinh viên</strong>.
+            </p>
+        }
+        else
+        {
+            <p class="page-head__lead">
+                Giảng viên chỉ xem được thông tin khoa, môn học, lớp và sinh viên thuộc phạm vi giảng dạy của mình:
+                <strong>@Model.TotalFaculties khoa</strong> · <strong>@Model.TotalCourses môn phụ trách</strong> · <strong>@Model.TotalClasses lớp</strong> · <strong>@Model.TotalStudents sinh viên trong lớp</strong>.
+            </p>
+        }
+    </div>
+    <div class="btn-row">
+        <a class="btn btn--secondary" asp-controller="Courses" asp-action="Index">@(Model.CanManage ? "Danh sách môn học" : "Môn phụ trách")</a>
+        <a class="btn btn--secondary" asp-controller="Classes" asp-action="Index">@(Model.CanManage ? "Danh sách lớp" : "Lớp phụ trách")</a>
+        @if (Model.CanManage)
+        {
+            <a class="btn btn--secondary" asp-controller="Instructors" asp-action="Index">Đội ngũ giảng viên</a>
+        }
+    </div>
+</div>
+
+<div class="stats stats--auto">
+    <div class="card m-nolift">
+        <span class="stat__label">@(Model.CanManage ? "Khoa / Ngành" : "Khoa giảng dạy")</span>
+        <span class="stat__value">@Model.TotalFaculties</span>
+        <span class="stat__foot muted">@(Model.CanManage ? "Đơn vị đào tạo toàn trường" : "Thuộc phạm vi phụ trách")</span>
+    </div>
+    <a class="card" asp-controller="Courses" asp-action="Index">
+        <span class="stat__label">@(Model.CanManage ? "Môn học" : "Môn phụ trách")</span>
+        <span class="stat__value">@Model.TotalCourses</span>
+        <span class="stat__foot">@(Model.CanManage ? "Xem tất cả môn →" : "Xem môn của tôi →")</span>
+    </a>
+    <a class="card" asp-controller="Classes" asp-action="Index">
+        <span class="stat__label">@(Model.CanManage ? "Lớp" : "Lớp phụ trách")</span>
+        <span class="stat__value">@Model.TotalClasses</span>
+        <span class="stat__foot">@(Model.CanManage ? "Xem tất cả lớp →" : "Xem lớp của tôi →")</span>
+    </a>
+    @if (Model.CanManage)
+    {
+        <a class="card" asp-controller="Instructors" asp-action="Index">
+            <span class="stat__label">Giảng viên</span>
+            <span class="stat__value">@Model.TotalInstructors</span>
+            <span class="stat__foot">Xem theo khoa →</span>
+        </a>
+        <a class="card" asp-controller="Students" asp-action="Index">
+            <span class="stat__label">Sinh viên</span>
+            <span class="stat__value">@Model.TotalStudents</span>
+            <span class="stat__foot">Xem danh sách SV →</span>
+        </a>
+    }
+    else
+    {
+        <div class="card m-nolift">
+            <span class="stat__label">Giảng viên cùng khoa</span>
+            <span class="stat__value">@Model.TotalInstructors</span>
+            <span class="stat__foot muted">Trong khoa phụ trách</span>
+        </div>
+        <div class="card m-nolift">
+            <span class="stat__label">Sinh viên trong lớp</span>
+            <span class="stat__value">@Model.TotalStudents</span>
+            <span class="stat__foot muted">Đang theo học lớp của bạn</span>
+        </div>
+    }
+</div>
+
+@if (Model.CanManage)
+{
+    <div class="split" style="margin-bottom: var(--s-5)">
+        <section class="card m-nolift" aria-labelledby="add-fac-h">
+            <div class="card__head"><h2 id="add-fac-h">+ Thêm khoa / ngành mới</h2></div>
+            <form asp-action="Create" method="post" class="form">
+                <div class="field">
+                    <label for="facultyName">Tên khoa hoặc ngành</label>
+                    <input id="facultyName" name="name" type="text" required minlength="2" maxlength="120" placeholder="VD: Khoa học máy tính" />
+                </div>
+                <div class="btn-row"><button class="btn btn--primary" type="submit">Thêm khoa / ngành</button></div>
+            </form>
+        </section>
+
+        <section class="card m-nolift" aria-labelledby="assign-course-h">
+            <div class="card__head"><h2 id="assign-course-h">Gắn / chuyển môn học vào khoa</h2></div>
+            <form asp-action="AssignCourse" method="post" class="form form--3">
+                <div class="field">
+                    <label for="facultyId">Khoa / Ngành</label>
+                    <select id="facultyId" name="facultyId" required>
+                        <option value="">Chọn khoa / ngành</option>
+                        @foreach (var f in Model.Faculties)
+                        {
+                            <option value="@f.Id">@f.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="courseId">Môn học</label>
+                    <select id="courseId" name="courseId" required>
+                        <option value="">Chọn môn học</option>
+                        @foreach (var c in Model.AllCourses)
+                        {
+                            <option value="@c.Id">@c.CourseCode — @c.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="semesterNo">Kỳ chuẩn</label>
+                    <input id="semesterNo" name="semesterNo" type="number" min="1" max="12" value="1" required />
+                </div>
+                <div class="btn-row"><button class="btn btn--secondary" type="submit">Gắn môn vào khoa</button></div>
+            </form>
+        </section>
+    </div>
+}
+
+<section class="card m-nolift" aria-labelledby="overview-table-h">
+    <div class="card__head">
+        <div>
+            <span class="t-label">Tổng hợp phân cấp</span>
+            <h2 id="overview-table-h">Bảng đối chiếu Khoa / Ngành · Môn · Lớp · Giảng viên · Sinh viên</h2>
+        </div>
+    </div>
+
+    <form method="get" class="filter-bar">
+        <div class="field">
+            <label for="q">Tìm theo khoa, môn học hoặc giảng viên</label>
+            <input id="q" name="q" type="search" value="@Model.Query" placeholder="VD: Công nghệ phần mềm, SE201, Hoàng Đức Mạnh..." />
+        </div>
+        <div class="btn-row">
+            <button class="btn btn--primary btn--sm" type="submit">Tìm</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Query))
+            {
+                <a class="btn btn--secondary btn--sm" asp-action="Index">Đặt lại</a>
+            }
+        </div>
+    </form>
+
+    @if (Model.Faculties.Count == 0)
+    {
+        <p class="empty">Chưa có khoa / ngành nào khớp bộ lọc.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Khoa / Ngành</th>
+                        <th scope="col" class="num">Số môn</th>
+                        <th scope="col" class="num">Số lớp</th>
+                        <th scope="col" class="num">Giảng viên</th>
+                        <th scope="col" class="num">Sinh viên đang học</th>
+                        <th scope="col"><span class="sr-only">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var f in Model.Faculties)
+                {
+                    <tr>
+                        <td><a class="link who__name" href="#khoa-@f.Id">@f.Name</a></td>
+                        <td class="num"><span class="code">@f.Courses.Count môn</span></td>
+                        <td class="num"><span class="code">@f.ClassCount lớp</span></td>
+                        <td class="num"><span class="badge badge--muted">@f.Instructors.Count GV</span></td>
+                        <td class="num"><span class="badge badge--accent">@f.UniqueStudentCount SV</span></td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="btn btn--secondary btn--sm" asp-controller="Courses" asp-action="Index" asp-route-faculty="@f.Id">Xem môn</a>
+                                <a class="btn btn--secondary btn--sm" asp-controller="Classes" asp-action="Index" asp-route-faculty="@f.Id">Xem lớp</a>
+                                @if (Model.CanManage)
+                                {
+                                    <a class="btn btn--secondary btn--sm" asp-action="Edit" asp-route-id="@f.Id">Sửa</a>
+                                    <form asp-action="Delete" asp-route-id="@f.Id" method="post" data-confirm="Xóa khoa / ngành '@f.Name'?">
+                                        <button class="btn btn--secondary btn--sm is-danger" type="submit">Xóa</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="stack-panels" style="margin-top: var(--s-5)">
+@foreach (var f in Model.Faculties)
+{
+    <section class="card m-nolift" id="khoa-@f.Id" aria-labelledby="fac-h-@f.Id">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Khoa / Ngành đào tạo</span>
+                <h2 id="fac-h-@f.Id">@f.Name</h2>
+            </div>
+            <div class="chips">
+                <span class="badge badge--accent">@f.Courses.Count môn (@f.TotalCredits tín chỉ)</span>
+                <span class="badge badge--muted">@f.ClassCount lớp</span>
+                <span class="badge badge--muted">@f.Instructors.Count giảng viên</span>
+                <span class="badge badge--success">@f.UniqueStudentCount sinh viên</span>
+            </div>
+        </div>
+
+        <div class="split">
+            <div>
+                <p class="t-label" style="margin-bottom: var(--s-3)">Môn học thuộc ngành (@f.Courses.Count môn)</p>
+                @if (f.Courses.Count == 0)
+                {
+                    <p class="empty">Chưa có môn học nào gắn vào khoa này.</p>
+                }
+                else
+                {
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Môn học</th>
+                                    <th scope="col" class="num">TC</th>
+                                    <th scope="col">Các lớp</th>
+                                    <th scope="col" class="num">Sĩ số</th>
+                                    @if (Model.CanManage) { <th scope="col"><span class="sr-only">Gỡ</span></th> }
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var c in f.Courses)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="code">@c.CourseCode</span>
+                                        <span class="who__name" style="margin-left: 6px">@c.CourseName</span>
+                                        @if (c.InstructorNames.Count > 0)
+                                        {
+                                            <span class="who__sub">GV: @string.Join(", ", c.InstructorNames)</span>
+                                        }
+                                    </td>
+                                    <td class="num">@c.Credits</td>
+                                    <td>
+                                        @if (c.ClassCount == 0)
+                                        {
+                                            <span class="muted">0 lớp</span>
+                                        }
+                                        else
+                                        {
+                                            <a class="link" asp-controller="Classes" asp-action="Index" asp-route-course="@c.CourseId">
+                                                <strong>@c.ClassCount lớp:</strong> @string.Join(", ", c.ClassCodes)
+                                            </a>
+                                        }
+                                    </td>
+                                    <td class="num">@c.StudentCount SV</td>
+                                    @if (Model.CanManage)
+                                    {
+                                        <td>
+                                            <form asp-action="RemoveCourse" method="post" style="margin:0" data-confirm="Gỡ môn @c.CourseCode khỏi khoa @f.Name?">
+                                                <input type="hidden" name="facultyId" value="@f.Id" />
+                                                <input type="hidden" name="courseId" value="@c.CourseId" />
+                                                <button class="btn btn--secondary btn--sm" type="submit">Gỡ</button>
+                                            </form>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+
+            <div>
+                <p class="t-label" style="margin-bottom: var(--s-3)">Giảng viên của khoa (@f.Instructors.Count GV)</p>
+                @if (f.Instructors.Count == 0)
+                {
+                    <p class="empty">Chưa có giảng viên thuộc khoa này.</p>
+                }
+                else
+                {
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Giảng viên</th>
+                                    <th scope="col" class="num">Môn / Lớp</th>
+                                    <th scope="col" class="num">Học sinh</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var inst in f.Instructors)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="who__name">@inst.FullName</span>
+                                        <span class="who__sub">
+                                            @(string.IsNullOrWhiteSpace(inst.InstructorCode) ? "" : $"{inst.InstructorCode} · ")@inst.Email
+                                        </span>
+                                        @if (inst.ClassCodes.Count > 0)
+                                        {
+                                            <span class="who__sub">Lớp dạy: <a class="link" asp-controller="Classes" asp-action="Index" asp-route-instructor="@inst.InstructorId">@string.Join(", ", inst.ClassCodes)</a></span>
+                                        }
+                                    </td>
+                                    <td class="num"><span class="code">@inst.CourseCount môn · @inst.ClassCount lớp</span></td>
+                                    <td class="num"><strong>@inst.StudentCount SV</strong></td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+</div>
+
+@if (Model.UnassignedCourses.Count > 0)
+{
+    <section class="card m-nolift" style="margin-top: var(--s-5)">
+        <div class="card__head"><h2>Môn học chưa gắn khoa / ngành (@Model.UnassignedCourses.Count)</h2></div>
+        <div class="chips">
+            @foreach (var c in Model.UnassignedCourses)
+            {
+                <span class="badge badge--warning">@c.CourseCode — @c.Name</span>
+            }
+        </div>
+    </section>
+}

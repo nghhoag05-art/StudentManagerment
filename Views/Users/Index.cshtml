@@ -1,0 +1,182 @@
+@model UsersIndexViewModel
+@{
+    ViewData["Title"] = "Tài khoản";
+    var q = ViewBag.Query as string ?? string.Empty;
+    var roleFilter = ViewBag.RoleFilter as string ?? string.Empty;
+    var gmailFilter = ViewBag.GmailFilter as string ?? string.Empty;
+    var totalCount = ViewBag.TotalCount as int? ?? Model.Users.Count;
+    var activeCount = ViewBag.ActiveCount as int? ?? Model.Users.Count(u => u.IsActive);
+    var linkedGmailCount = ViewBag.LinkedGmailCount as int? ?? Model.Users.Count(u => !string.IsNullOrWhiteSpace(u.LinkedGmail));
+    var verifiedGmailCount = ViewBag.VerifiedGmailCount as int? ?? Model.Users.Count(u => u.IsGmailVerified);
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Hệ thống</p>
+        <h1>Tài khoản và vai trò</h1>
+        <p class="page-head__lead">Hiển thị @Model.Users.Count / @totalCount tài khoản. Hệ thống luôn giữ ít nhất một Admin đang hoạt động.</p>
+    </div>
+    <div class="btn-row">
+        <a class="btn btn--secondary" asp-controller="Settings" asp-action="Gmail">Cài đặt Gmail SMTP</a>
+        <a class="btn btn--secondary" asp-controller="Roles" asp-action="Index">Quản lý vai trò</a>
+    </div>
+</div>
+
+<div class="stats stats--4">
+    <div class="card m-nolift">
+        <span class="stat__label">Tổng tài khoản</span>
+        <span class="stat__value">@totalCount</span>
+        <span class="stat__foot muted">@activeCount đang hoạt động</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Đã liên kết Gmail</span>
+        <span class="stat__value">@linkedGmailCount</span>
+        <span class="stat__foot muted">Có Gmail khôi phục</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Gmail đã xác thực</span>
+        <span class="stat__value">@verifiedGmailCount</span>
+        <span class="stat__foot muted">Đã xác nhận qua OTP</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Chưa liên kết Gmail</span>
+        <span class="stat__value">@(totalCount - linkedGmailCount)</span>
+        <span class="stat__foot muted">Nên hướng dẫn liên kết</span>
+    </div>
+</div>
+
+<details class="card m-nolift" open="@(!ViewData.ModelState.IsValid)">
+    <summary style="cursor:pointer"><strong>+ Thêm tài khoản mới</strong></summary>
+    <form asp-action="Create" method="post" class="form form--3" style="margin-top: var(--s-4)">
+        <div asp-validation-summary="All" class="field__summary field__error"></div>
+        <div class="field"><label for="FullName">Họ và tên</label><input id="FullName" name="FullName" value="@Model.Form.FullName" required minlength="2" maxlength="120" autocomplete="off" /></div>
+        <div class="field"><label for="Email">Email</label><input id="Email" name="Email" type="email" value="@Model.Form.Email" required maxlength="256" autocomplete="off" /></div>
+        <div class="field"><label for="Password">Mật khẩu, từ 6 ký tự</label><input id="Password" name="Password" type="password" required minlength="6" maxlength="128" autocomplete="new-password" /></div>
+        <div class="field">
+            <label for="Role">Vai trò</label>
+            <select id="Role" name="Role">
+                @foreach (var role in Model.AvailableRoles)
+                {
+                    <option value="@role" selected="@(role == Model.Form.Role)">@role</option>
+                }
+            </select>
+        </div>
+        <div class="btn-row"><button class="btn btn--primary" type="submit">Tạo tài khoản</button></div>
+    </form>
+</details>
+
+<section class="card m-nolift" aria-labelledby="list-h">
+    <div class="card__head"><h2 id="list-h">Danh sách tài khoản (@Model.Users.Count)</h2></div>
+
+    <form method="get" class="filter-bar">
+        <div class="field">
+            <label for="q">Tìm kiếm</label>
+            <input id="q" name="q" type="search" value="@q" placeholder="Tên, email hoặc Gmail..." />
+        </div>
+        <div class="field" style="min-width: 150px">
+            <label for="role">Vai trò</label>
+            <select id="role" name="role">
+                <option value="">Tất cả vai trò</option>
+                @foreach (var r in Model.AvailableRoles)
+                {
+                    <option value="@r" selected="@(string.Equals(roleFilter, r, StringComparison.OrdinalIgnoreCase))">@r</option>
+                }
+            </select>
+        </div>
+        <div class="field" style="min-width: 170px">
+            <label for="gmail">Gmail</label>
+            <select id="gmail" name="gmail">
+                <option value="" selected="@(string.IsNullOrEmpty(gmailFilter))">Tất cả</option>
+                <option value="verified" selected="@(gmailFilter == "verified")">Đã xác thực</option>
+                <option value="unverified" selected="@(gmailFilter == "unverified")">Chờ xác thực</option>
+                <option value="none" selected="@(gmailFilter == "none")">Chưa liên kết</option>
+            </select>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn--primary btn--sm" type="submit">Lọc</button>
+            @if (!string.IsNullOrWhiteSpace(q) || !string.IsNullOrWhiteSpace(roleFilter) || !string.IsNullOrWhiteSpace(gmailFilter))
+            {
+                <a class="btn btn--secondary btn--sm" asp-action="Index">Đặt lại</a>
+            }
+        </div>
+    </form>
+
+    @if (Model.Users.Count == 0)
+    {
+        <p class="empty">Không tìm thấy tài khoản nào khớp bộ lọc.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Người dùng</th>
+                        <th scope="col">Vai trò</th>
+                        <th scope="col">Gmail liên kết</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col">Đổi vai trò</th>
+                        <th scope="col"><span class="sr-only">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody data-expand-list="10" data-expand-step="15" data-expand-unit="tài khoản">
+                @foreach (var user in Model.Users)
+                {
+                    var isSelf = user.Id == Model.CurrentUserId;
+                    var hasLinked = !string.IsNullOrWhiteSpace(user.LinkedGmail);
+                    <tr>
+                        <td><span class="who"><span class="who__avatar" aria-hidden="true">@user.FullName[..1]</span><span><span class="who__name">@user.FullName@(isSelf ? " (bạn)" : "")</span><span class="who__sub">@user.Email</span></span></span></td>
+                        <td><span class="badge @(user.Role == UserRoles.Admin ? "badge--accent" : "badge--muted")">@user.Role</span></td>
+                        <td>
+                            @if (hasLinked)
+                            {
+                                <span class="who__sub" style="color: var(--ink)">@user.LinkedGmail</span>
+                                <span class="badge @(user.IsGmailVerified ? "badge--success" : "badge--warning")">@(user.IsGmailVerified ? "Đã xác thực" : "Chờ xác thực")</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--muted">Chưa liên kết</span>
+                            }
+                        </td>
+                        <td><span class="badge @(user.IsActive ? "badge--muted" : "badge--error")">@(user.IsActive ? "Hoạt động" : "Đã khóa")</span></td>
+                        <td>
+                            <form asp-action="UpdateRole" asp-route-id="@user.Id" method="post" class="inline-form">
+                                <label class="sr-only" for="role-@user.Id">Vai trò của @user.Email</label>
+                                <select id="role-@user.Id" name="role" disabled="@isSelf">
+                                    @foreach (var role in Model.AvailableRoles)
+                                    {
+                                        <option value="@role" selected="@(string.Equals(role, user.Role, StringComparison.OrdinalIgnoreCase))">@role</option>
+                                    }
+                                </select>
+                                <button class="btn btn--secondary btn--sm" type="submit" disabled="@isSelf">Lưu</button>
+                            </form>
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                @if (user.IsActive && hasLinked && !user.IsGmailVerified)
+                                {
+                                    <form asp-action="SendGmailVerification" asp-route-id="@user.Id" method="post" data-confirm="Gửi email xác thực 1 chạm tới Gmail @user.LinkedGmail?">
+                                        <button class="btn btn--secondary btn--sm" type="submit" title="Gửi link xác thực Gmail">Xác thực</button>
+                                    </form>
+                                }
+                                @if (user.IsActive && hasLinked)
+                                {
+                                    <form asp-action="SendPasswordReset" asp-route-id="@user.Id" method="post" data-confirm="Gửi mã OTP đặt lại mật khẩu tới Gmail @user.LinkedGmail?">
+                                        <button class="btn btn--secondary btn--sm" type="submit" title="Gửi mã đặt lại mật khẩu qua Gmail">Gửi mã MK</button>
+                                    </form>
+                                }
+                                <form asp-action="ToggleStatus" asp-route-id="@user.Id" method="post" data-confirm="@(user.IsActive ? "Khóa tài khoản này?" : null)">
+                                    <input type="hidden" name="isActive" value="@(!user.IsActive ? "true" : "false")" />
+                                    <button class="btn btn--secondary btn--sm" type="submit" disabled="@isSelf">@(user.IsActive ? "Khóa" : "Mở khóa")</button>
+                                </form>
+                                <form asp-action="Delete" asp-route-id="@user.Id" method="post" data-confirm="Xóa tài khoản này?">
+                                    <button class="btn btn--secondary btn--sm is-danger" type="submit" disabled="@isSelf">Xóa</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

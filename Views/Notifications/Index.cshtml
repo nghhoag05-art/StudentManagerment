@@ -1,0 +1,272 @@
+@model NotificationsPageViewModel
+@{
+    ViewData["Title"] = "Gửi thông báo Gmail";
+}
+
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Truyền thông học vụ</p>
+        <h1>Trung tâm thông báo Gmail</h1>
+        <p class="page-head__lead">Gửi thông báo trực tiếp tới hộp thư Gmail thật của sinh viên, giảng viên hoặc theo từng lớp.</p>
+    </div>
+    <div class="btn-row">
+        <span class="badge @(Model.IsGmailSmtpLive ? "badge--success" : "badge--warning")">
+            @(Model.IsGmailSmtpLive ? "Gmail SMTP đang bật (Gửi thật)" : "Chế độ Dev Preview")
+        </span>
+        @if (Model.IsAdmin)
+        {
+            <a class="btn btn--secondary" asp-controller="Settings" asp-action="Gmail">Cài đặt Gmail &amp; tự động</a>
+        }
+    </div>
+</div>
+
+<div class="stats stats--4">
+    <div class="card m-nolift">
+        <span class="stat__label">Lớp khả dụng</span>
+        <span class="stat__value">@Model.Sections.Count</span>
+        <span class="stat__foot muted">Gửi đồng loạt cả lớp</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Sinh viên có Gmail</span>
+        <span class="stat__value">@Model.StudentGmailCount</span>
+        <span class="stat__foot muted">Sẵn sàng nhận thông báo</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Giảng viên có Gmail</span>
+        <span class="stat__value">@Model.InstructorGmailCount</span>
+        <span class="stat__foot muted">Nhận thông báo lịch dạy</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Gmail chờ xác thực</span>
+        <span class="stat__value">@Model.UnverifiedGmailCount</span>
+        <span class="stat__foot muted">Có thể gửi nhắc 1 chạm</span>
+    </div>
+</div>
+
+@if (Model.LastDispatch is { } dispatch)
+{
+    <section class="card m-nolift check-result @(dispatch.FailedCount == 0 && dispatch.SentCount > 0 ? "check-result--ok" : "check-result--warn")" aria-live="polite">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Kết quả gửi thực tế</span>
+                <h2>@dispatch.Summary</h2>
+            </div>
+            <span class="badge @(dispatch.FailedCount == 0 && dispatch.SentCount > 0 ? "badge--success" : "badge--warning")">
+                @dispatch.SentCount / @dispatch.TotalRecipients đã gửi
+            </span>
+        </div>
+        @if (dispatch.Details.Count > 0)
+        {
+            <ul class="rows rows--list">
+                @foreach (var line in dispatch.Details.Take(20))
+                {
+                    <li><span class="rows__name">@line</span><span class="rows__value"></span></li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+<div class="split">
+    <section class="card m-nolift" aria-labelledby="compose-h">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Soạn thông báo</span>
+                <h2 id="compose-h">Gửi thông báo tới hộp thư Gmail</h2>
+            </div>
+        </div>
+
+        <form asp-action="Send" method="post" class="form" id="notifyForm">
+            <div asp-validation-summary="All" class="field__summary field__error"></div>
+
+            <div class="field">
+                <label for="AudienceType">Đối tượng nhận thông báo</label>
+                <select id="AudienceType" name="AudienceType">
+                    <option value="section" selected="@(Model.Form.AudienceType == "section")">Theo lớp</option>
+                    <option value="user" selected="@(Model.Form.AudienceType == "user")">Một sinh viên / giảng viên cụ thể</option>
+                    <option value="custom" selected="@(Model.Form.AudienceType == "custom")">Nhập trực tiếp một địa chỉ Gmail</option>
+                    @if (Model.IsAdmin)
+                    {
+                        <option value="all_students" selected="@(Model.Form.AudienceType == "all_students")">Toàn bộ sinh viên có Gmail (@Model.StudentGmailCount)</option>
+                        <option value="all_instructors" selected="@(Model.Form.AudienceType == "all_instructors")">Toàn bộ giảng viên có Gmail (@Model.InstructorGmailCount)</option>
+                        <option value="all_users" selected="@(Model.Form.AudienceType == "all_users")">Tất cả tài khoản có Gmail</option>
+                        <option value="unverified_users" selected="@(Model.Form.AudienceType == "unverified_users")">Nhắc xác thực tới các tài khoản chưa xác thực Gmail (@Model.UnverifiedGmailCount)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field" data-audience="section">
+                <label for="SectionId">Chọn lớp</label>
+                <select id="SectionId" name="SectionId">
+                    <option value="">— Chọn lớp —</option>
+                    @foreach (var sec in Model.Sections)
+                    {
+                        <option value="@sec.Id" selected="@(Model.Form.SectionId == sec.Id)">@sec.SectionCode — @sec.CourseName (@sec.GmailStudents/@sec.ActiveStudents SV có Gmail)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field" data-audience="user">
+                <label for="UserId">Chọn người nhận</label>
+                <select id="UserId" name="UserId">
+                    <option value="">— Chọn người nhận —</option>
+                    @foreach (var u in Model.UsersWithGmail)
+                    {
+                        <option value="@u.Id" selected="@(Model.Form.UserId == u.Id)">@u.FullName (@u.Role) · @(u.LinkedGmail ?? u.Email) @(u.IsGmailVerified ? "✓" : "· Chưa xác thực")</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field" data-audience="custom">
+                <label for="CustomGmail">Địa chỉ Gmail nhận thông báo</label>
+                <input id="CustomGmail" name="CustomGmail" type="email" value="@Model.Form.CustomGmail" placeholder="nguoinhan@gmail.com" data-gmail-live />
+                <span class="field-hint" data-gmail-feedback></span>
+            </div>
+
+            <div class="field">
+                <label for="Subject">Tiêu đề email</label>
+                <input id="Subject" name="Subject" type="text" value="@Model.Form.Subject" placeholder="VD: Thông báo lịch thi cuối kỳ học phần SE201-01" required minlength="3" maxlength="160" />
+            </div>
+
+            <div class="field">
+                <label for="Message">Nội dung thông báo</label>
+                <textarea id="Message" name="Message" rows="6" placeholder="Nhập nội dung chi tiết cần gửi tới hộp thư Gmail..." required minlength="5" maxlength="4000">@Model.Form.Message</textarea>
+            </div>
+
+            <label class="check">
+                <input type="checkbox" name="VerifiedOnly" value="true" checked="@Model.Form.VerifiedOnly" />
+                <span>Chỉ gửi tới những Gmail đã xác thực OTP (bỏ qua Gmail chưa xác thực)</span>
+            </label>
+
+            <label class="check">
+                <input type="checkbox" name="IncludeVerificationLink" value="true" checked="@Model.Form.IncludeVerificationLink" />
+                <span>Tự động đính kèm nút "Xác thực Gmail ngay (1 chạm)" cho các tài khoản chưa xác thực</span>
+            </label>
+
+            <div class="btn-row">
+                <button class="btn btn--primary" type="submit">Gửi thông báo Gmail ngay</button>
+            </div>
+        </form>
+    </section>
+
+    <div class="stack-panels">
+        <section class="card m-nolift" aria-labelledby="tpl-h">
+            <div class="card__head">
+                <div>
+                    <span class="t-label">Mẫu soạn nhanh</span>
+                    <h2 id="tpl-h">Chọn mẫu thông báo có sẵn</h2>
+                </div>
+            </div>
+            <div class="template-list">
+                <button type="button" class="dev-chip" data-tpl-subject="Thông báo lịch thi cuối kỳ" data-tpl-body="Phòng đào tạo thông báo lịch thi cuối kỳ đã được cập nhật trên Cổng học vụ Campus.&#10;&#10;Sinh viên vui lòng kiểm tra ngày thi, giờ thi, phòng thi trong mục Lịch thi và có mặt trước giờ thi ít nhất 15 phút, mang theo thẻ sinh viên.">
+                    <strong>Lịch thi cuối kỳ</strong>
+                    <span>Nhắc xem giờ thi, phòng thi và quy định dự thi</span>
+                </button>
+                <button type="button" class="dev-chip" data-tpl-subject="Nhắc nhở chuyên cần và điểm danh" data-tpl-body="Giảng viên nhắc các bạn sinh viên theo dõi tỷ lệ chuyên cần trên Cổng học vụ Campus.&#10;&#10;Sinh viên cần tham dự đầy đủ các buổi học và thực hành. Nếu có lý do chính đáng cần xin phép, hãy gửi Yêu cầu học vụ trực tiếp trên hệ thống.">
+                    <strong>Nhắc nhở chuyên cần</strong>
+                    <span>Nhắc sinh viên đi học đầy đủ và theo dõi điểm danh</span>
+                </button>
+                <button type="button" class="dev-chip" data-tpl-subject="Thông báo hạn nộp bài tập lớn / đồ án" data-tpl-body="Xin thông báo hạn nộp bài tập lớn / đồ án học phần là vào cuối tuần này.&#10;&#10;Các nhóm vui lòng hoàn thiện báo cáo, mã nguồn và kiểm tra lại thông tin thành viên trước khi nộp để giảng viên chấm điểm đúng tiến độ.">
+                    <strong>Hạn nộp đồ án / bài tập</strong>
+                    <span>Thông báo deadline nộp bài và bảo vệ đồ án</span>
+                </button>
+                <button type="button" class="dev-chip" data-tpl-subject="Thông báo điều chỉnh phòng học / lịch học" data-tpl-body="Phòng đào tạo thông báo buổi học sắp tới có sự điều chỉnh về phòng học / khung giờ.&#10;&#10;Sinh viên vui lòng xem lại Thời khóa biểu tuần trên Cổng học vụ Campus trước khi đến lớp.">
+                    <strong>Thay đổi phòng / lịch học</strong>
+                    <span>Báo kịp thời cho sinh viên khi đổi phòng hoặc đổi giờ</span>
+                </button>
+                <button type="button" class="dev-chip" data-tpl-audience="unverified_users" data-tpl-subject="Vui lòng xác thực địa chỉ Gmail tài khoản Campus" data-tpl-body="Phòng đào tạo đề nghị bạn xác thực địa chỉ Gmail cá nhân đang gắn với tài khoản Campus.&#10;&#10;Hãy bấm nút Xác thực Gmail ngay bên dưới để hoàn tất chỉ với 1 lần chạm, giúp bạn nhận thông báo lịch học, điểm số và tự khôi phục mật khẩu khi cần.">
+                    <strong>Nhắc xác thực Gmail (1 chạm)</strong>
+                    <span>Gửi kèm nút xác thực ngay cho người chưa xác thực</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="card m-nolift" aria-labelledby="auto-note-h">
+            <div class="card__head">
+                <div>
+                    <span class="t-label">Tự động hóa</span>
+                    <h2 id="auto-note-h">Thông báo tự động đang tích hợp</h2>
+                </div>
+            </div>
+            <p class="t-small muted" style="line-height: 1.6">
+                Khi Gmail SMTP được bật, hệ thống tự động gửi thông báo tới Gmail của sinh viên/giảng viên mỗi khi: tạo hồ sơ mới, xếp lớp, điểm danh (Vắng/Muộn/Có phép/sửa điểm danh), công bố điểm, xếp lịch thi, hủy/khôi phục buổi học, cập nhật yêu cầu học vụ và cảnh báo đổi mật khẩu.
+            </p>
+        </section>
+    </div>
+</div>
+
+<section class="card m-nolift" style="margin-top: var(--s-5)" aria-labelledby="recent-h">
+    <div class="card__head">
+        <div>
+            <span class="t-label">Nhật ký gửi thực tế</span>
+            <h2 id="recent-h">25 thông báo &amp; email gần đây</h2>
+        </div>
+    </div>
+    @if (Model.RecentLogs.Count == 0)
+    {
+        <p class="empty">Chưa có thông báo nào được gửi.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Thời gian</th>
+                        <th scope="col">Gmail nhận</th>
+                        <th scope="col">Loại</th>
+                        <th scope="col">Tiêu đề</th>
+                        <th scope="col">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var log in Model.RecentLogs)
+                {
+                    <tr>
+                        <td class="muted">@log.CreatedAtUtc.ToLocalTime().ToString("dd/MM HH:mm:ss")</td>
+                        <td class="who__name">@log.RecipientGmail</td>
+                        <td><span class="code">@log.Purpose</span></td>
+                        <td>@log.Subject</td>
+                        <td>
+                            <span class="badge @(log.DeliveryMode == EmailDeliveryMode.GmailSmtp ? "badge--success" : log.DeliveryMode == EmailDeliveryMode.Failed ? "badge--error" : "badge--muted")">
+                                @(log.DeliveryMode == EmailDeliveryMode.GmailSmtp ? "Đã gửi Gmail" : log.DeliveryMode == EmailDeliveryMode.Failed ? "Lỗi" : "Dev Preview")
+                            </span>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script>
+        const audience = document.getElementById('AudienceType');
+        const toggleAudience = () => {
+            const val = audience?.value;
+            document.querySelectorAll('[data-audience]').forEach(el => {
+                el.hidden = el.dataset.audience !== val;
+            });
+        };
+        audience?.addEventListener('change', toggleAudience);
+        toggleAudience();
+
+        document.querySelectorAll('[data-tpl-subject]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const sub = document.getElementById('Subject');
+                const msg = document.getElementById('Message');
+                if (sub) sub.value = btn.dataset.tplSubject;
+                if (msg) msg.value = btn.dataset.tplBody;
+                if (btn.dataset.tplAudience && audience) {
+                    const opt = Array.from(audience.options).find(o => o.value === btn.dataset.tplAudience);
+                    if (opt) {
+                        audience.value = btn.dataset.tplAudience;
+                        toggleAudience();
+                    }
+                }
+                sub?.focus();
+            });
+        });
+    </script>
+}

@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Không có quyền";
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Lỗi 403</p>
+        <h1>Vai trò của bạn chưa có quyền mở trang này</h1>
+        <p class="page-head__lead">Admin bật thêm quyền cho vai trò trong mục Vai trò, hoặc đổi vai trò của tài khoản trong mục Tài khoản.</p>
+    </div>
+</div>
+<section class="card m-nolift" aria-label="Lối đi tiếp">
+    <div class="btn-row">
+        <a class="btn btn--primary" asp-controller="Home" asp-action="Index">Về tổng quan</a>
+        <a class="btn btn--secondary" asp-controller="Account" asp-action="Profile">Xem quyền của tôi</a>
+    </div>
+</section>

@@ -1,0 +1,225 @@
+@model ProfileViewModel
+@inject IPermissionChecker Permissions
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân";
+    var isStudent = User.IsInRole(UserRoles.Student);
+    var canViewCourses = await Permissions.HasPermissionAsync(User, AppPolicies.ViewCourses);
+    var canManageAttendance = await Permissions.HasPermissionAsync(User, AppPolicies.ManageAttendance);
+    var canManageUsers = await Permissions.HasPermissionAsync(User, AppPolicies.ManageUsersAndRoles);
+    var pendingGmail = ViewBag.PendingGmail as string ?? Model.User.LinkedGmail ?? string.Empty;
+}
+
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Tài khoản &amp; bảo mật</p>
+        <h1>Hồ sơ cá nhân</h1>
+        <p class="page-head__lead">@Model.User.FullName · @Model.User.Email</p>
+    </div>
+    <div class="btn-row">
+        <span class="badge @(Model.User.Role == UserRoles.Admin ? "badge--accent" : "badge--muted")">@Model.User.Role</span>
+        <span class="badge @(Model.User.IsGmailVerified ? "badge--success" : !string.IsNullOrWhiteSpace(Model.User.LinkedGmail) ? "badge--warning" : "badge--muted")">
+            @(Model.User.IsGmailVerified ? "Gmail đã xác thực" : !string.IsNullOrWhiteSpace(Model.User.LinkedGmail) ? "Gmail chờ xác thực" : "Chưa liên kết Gmail")
+        </span>
+        <a class="btn btn--secondary btn--sm" asp-controller="Password" asp-action="Change">Đổi mật khẩu</a>
+    </div>
+</div>
+
+<div class="split">
+    <div class="stack-panels">
+        <section class="card m-nolift" aria-labelledby="account-title">
+            <div class="card__head"><h2 id="account-title">Thông tin tài khoản</h2></div>
+            <ul class="rows">
+                <li><span class="rows__name">Họ và tên</span><span class="rows__value">@Model.User.FullName</span></li>
+                <li><span class="rows__name">Email đăng nhập</span><span class="rows__value">@Model.User.Email</span></li>
+                <li>
+                    <span class="rows__name">Gmail liên kết</span>
+                    <span class="rows__value">
+                        @if (!string.IsNullOrWhiteSpace(Model.User.LinkedGmail))
+                        {
+                            <span>@Model.User.LinkedGmail</span>
+                            <span class="badge @(Model.User.IsGmailVerified ? "badge--success" : "badge--warning")" style="margin-left: var(--s-2)">
+                                @(Model.User.IsGmailVerified ? "Đã xác thực" : "Chưa xác thực")
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="muted">Chưa liên kết</span>
+                        }
+                    </span>
+                </li>
+                @if (Model.User.GmailVerifiedAtUtc.HasValue)
+                {
+                    <li><span class="rows__name">Xác thực Gmail lúc</span><span class="rows__value">@Model.User.GmailVerifiedAtUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></li>
+                }
+                <li><span class="rows__name">Vai trò</span><span class="rows__value">@Model.User.Role</span></li>
+                <li><span class="rows__name">Ngày tạo</span><span class="rows__value">@Model.User.CreatedAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></li>
+            </ul>
+        </section>
+
+        <section class="card m-nolift" id="gmail" aria-labelledby="gmail-title">
+            <div class="card__head">
+                <div>
+                    <span class="t-label">Khôi phục mật khẩu &amp; xác minh</span>
+                    <h2 id="gmail-title">Liên kết tài khoản Gmail</h2>
+                </div>
+            </div>
+
+            <p class="muted" style="margin-bottom: var(--s-4)">
+                Liên kết và xác thực tài khoản Gmail cá nhân (<code>@@gmail.com</code>) giúp nhận thông báo học vụ và tự đặt lại mật khẩu bằng mã OTP 6 chữ số.
+            </p>
+
+            <form asp-action="RequestGmailLink" method="post" class="form" style="margin-bottom: var(--s-5)">
+                <div class="field">
+                    <label for="gmailInput">Bước 1 · Địa chỉ Gmail cá nhân</label>
+                    <input id="gmailInput" name="gmail" type="email" value="@pendingGmail" placeholder="tennguoidung@gmail.com" required maxlength="256" data-gmail-live />
+                    <span class="field-hint" data-gmail-feedback></span>
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn--primary" type="submit">Gửi mã xác thực tới Gmail</button>
+                    @if (!string.IsNullOrWhiteSpace(Model.User.LinkedGmail))
+                    {
+                        <button class="btn btn--secondary is-danger" type="submit" formaction="@Url.Action("UnlinkGmail")" formnovalidate>Gỡ liên kết</button>
+                    }
+                </div>
+            </form>
+
+            <form asp-action="VerifyGmailLink" method="post" class="form" style="padding-top: var(--s-4); border-top: 1px solid var(--line)">
+                <input type="hidden" name="gmail" value="@pendingGmail" id="verifyGmailHidden" />
+                <div class="field">
+                    <label for="otpCode">Bước 2 · Nhập mã xác thực 6 chữ số đã gửi về Gmail</label>
+                    <input id="otpCode" name="code" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Nhập 6 chữ số OTP" required />
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn--secondary" type="submit">Xác thực sở hữu Gmail</button>
+                </div>
+            </form>
+
+            @if (Model.RecentGmailLogs.Count > 0)
+            {
+                <div style="margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line)">
+                    <p class="t-label" style="margin-bottom: var(--s-3)">Lịch sử gửi email xác thực gần đây</p>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead><tr><th scope="col">Thời gian</th><th scope="col">Gmail nhận</th><th scope="col">Mục đích</th><th scope="col">Trạng thái</th></tr></thead>
+                            <tbody>
+                            @foreach (var log in Model.RecentGmailLogs)
+                            {
+                                <tr>
+                                    <td class="muted">@log.CreatedAtUtc.ToLocalTime().ToString("dd/MM HH:mm")</td>
+                                    <td>@log.RecipientGmail</td>
+                                    <td>@(log.Purpose == EmailVerificationPurpose.LinkGmail ? "Xác thực Gmail" : log.Purpose == EmailVerificationPurpose.PasswordReset ? "Khôi phục MK" : log.Purpose)</td>
+                                    <td>
+                                        <span class="badge @(log.DeliveryMode == EmailDeliveryMode.GmailSmtp ? "badge--success" : log.DeliveryMode == EmailDeliveryMode.Failed ? "badge--error" : "badge--muted")">
+                                            @(log.DeliveryMode == EmailDeliveryMode.GmailSmtp ? "Đã gửi Gmail" : log.DeliveryMode == EmailDeliveryMode.Failed ? "Lỗi gửi" : "Dev Preview")
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </section>
+
+        @if (isStudent)
+        {
+            <section class="card m-nolift" aria-labelledby="student-title">
+                <div class="card__head"><h2 id="student-title">Hồ sơ sinh viên</h2></div>
+                @if (Model.LinkedStudent is { } student)
+                {
+                    <ul class="rows">
+                        <li><span class="rows__name">Mã sinh viên</span><span class="rows__value"><span class="code">@student.StudentCode</span></span></li>
+                        <li><span class="rows__name">Trạng thái học tập</span><span class="rows__value">@student.Status</span></li>
+                        <li><span class="rows__name">Điện thoại</span><span class="rows__value">@(student.PhoneNumber ?? "Chưa cập nhật")</span></li>
+                        <li><span class="rows__name">Ngày nhập học</span><span class="rows__value">@student.EnrolledOn.ToString("dd/MM/yyyy")</span></li>
+                    </ul>
+                }
+                else
+                {
+                    <p class="empty">Tài khoản chưa có hồ sơ sinh viên. Hãy liên hệ phòng đào tạo để kiểm tra.</p>
+                }
+            </section>
+        }
+
+        @if (Model.LinkedInstructor is not null)
+        {
+            <section class="card m-nolift" aria-labelledby="instructor-title">
+                <div class="card__head"><h2 id="instructor-title">Hồ sơ giảng viên</h2></div>
+                <ul class="rows">
+                    @if (!string.IsNullOrWhiteSpace(Model.LinkedInstructor.InstructorCode))
+                    {
+                        <li><span class="rows__name">Mã giảng viên</span><span class="rows__value"><span class="code">@Model.LinkedInstructor.InstructorCode</span></span></li>
+                    }
+                    <li><span class="rows__name">Khoa hoặc bộ môn</span><span class="rows__value">@Model.LinkedInstructor.Department</span></li>
+                    <li><span class="rows__name">Khóa học phụ trách</span><span class="rows__value">@Model.AssignedCourses.Count</span></li>
+                </ul>
+                @if (Model.AssignedCourses.Count > 0)
+                {
+                    <div class="table-scroll" style="margin-top: var(--s-5)">
+                        <table class="data-table">
+                            <thead><tr><th scope="col">Khóa học</th><th scope="col" class="num">Tín chỉ</th>@if (canManageAttendance) { <th scope="col"><span class="sr-only">Thao tác</span></th> }</tr></thead>
+                            <tbody>
+                            @foreach (var course in Model.AssignedCourses)
+                            {
+                                <tr>
+                                    <td><span class="code">@course.CourseCode</span> @course.Name</td>
+                                    <td class="num">@course.Credits</td>
+                                    @if (canManageAttendance)
+                                    {
+                                        <td><div class="row-actions"><a class="btn btn--secondary btn--sm" asp-controller="Academic" asp-action="Index" asp-route-course="@course.Id">Mở lớp</a></div></td>
+                                    }
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+
+    @if (isStudent && canViewCourses)
+    {
+        <section class="card m-nolift" aria-labelledby="enrolled-title">
+            <div class="card__head">
+                <h2 id="enrolled-title">Khóa học đã ghi danh</h2>
+                <a class="link" asp-controller="Academic" asp-action="Index">Xem cổng học vụ</a>
+            </div>
+            <partial name="_EnrolledCourses" model="Model.EnrolledCourses" />
+        </section>
+    }
+    else if (Model.RoleDefinition is { } role && !isStudent)
+    {
+        <section class="card m-nolift" aria-labelledby="permissions-title">
+            <div class="card__head"><h2 id="permissions-title">Quyền của vai trò @role.Name</h2></div>
+            @if (!string.IsNullOrWhiteSpace(role.Description))
+            {
+                <p style="margin-bottom: var(--s-4)">@role.Description</p>
+            }
+            <div class="chips">
+                @if (role.CanViewStudents) { <span class="badge badge--muted">Xem sinh viên</span> }
+                @if (role.CanManageStudents) { <span class="badge badge--muted">Thêm và sửa sinh viên</span> }
+                @if (role.CanDeleteStudents) { <span class="badge badge--muted">Xóa sinh viên</span> }
+                @if (role.CanViewCourses) { <span class="badge badge--muted">Xem khóa học</span> }
+                @if (role.CanManageCourses) { <span class="badge badge--muted">Quản lý khóa học</span> }
+                @if (role.CanViewInstructors) { <span class="badge badge--muted">Xem giảng viên</span> }
+                @if (role.CanManageInstructors) { <span class="badge badge--muted">Quản lý giảng viên</span> }
+                @if (role.CanManageEnrollments) { <span class="badge badge--accent">Ghi danh</span> }
+                @if (role.CanViewAttendance) { <span class="badge badge--muted">Xem điểm danh</span> }
+                @if (role.CanManageAttendance) { <span class="badge badge--accent">Điểm danh lớp học</span> }
+                @if (role.CanManageUsersAndRoles) { <span class="badge badge--accent">Tài khoản và vai trò</span> }
+            </div>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        const gmailInput = document.getElementById('gmailInput');
+        const hidden = document.getElementById('verifyGmailHidden');
+        if (gmailInput && hidden) {
+            gmailInput.addEventListener('input', () => { hidden.value = gmailInput.value.trim(); });
+        }
+    </script>
+}

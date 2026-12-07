@@ -1,0 +1,85 @@
+@using StudentManagement.Application.Csv
+@{
+    ViewData["Title"] = "Nhập / Xuất CSV (Dữ liệu lớn)";
+    var strategies = ViewBag.Strategies as IReadOnlyList<ICsvDatasetStrategy> ?? [];
+    var report = ViewBag.ImportReport as CsvImportReport;
+}
+
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Trao đổi dữ liệu · Streaming RFC-4180 CSV</p>
+        <h1>Nhập &amp; Xuất dữ liệu CSV</h1>
+        <p class="page-head__lead">
+            Hỗ trợ đọc/ghi dữ liệu lớn theo luồng (streaming theo từng lô 500 dòng, chuẩn UTF-8 BOM mở trực tiếp bằng Excel) cho Sinh viên, Môn học và Bảng điểm.
+        </p>
+    </div>
+</div>
+
+@if (report is not null)
+{
+    <section class="card m-nolift" style="margin-bottom: var(--s-5); border: 1px solid @(report.ErrorCount == 0 ? "#86efac" : "#fcd34d")">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Kết quả nhập CSV · @report.ElapsedMilliseconds ms</span>
+                <h2>@report.DisplayName</h2>
+            </div>
+        </div>
+        <div class="stats stats--auto" style="margin-bottom: var(--s-4)">
+            <div class="card m-nolift"><span class="stat__label">Tổng dòng đọc</span><span class="stat__value">@report.TotalRowsRead</span></div>
+            <div class="card m-nolift"><span class="stat__label">Thêm mới</span><span class="stat__value">@report.InsertedCount</span></div>
+            <div class="card m-nolift"><span class="stat__label">Cập nhật</span><span class="stat__value">@report.UpdatedCount</span></div>
+            <div class="card m-nolift"><span class="stat__label">Lỗi / Bỏ qua</span><span class="stat__value">@report.ErrorCount</span></div>
+        </div>
+        @if (report.SampleErrors.Count > 0)
+        {
+            <details open>
+                <summary style="cursor:pointer"><strong>Chi tiết các dòng lỗi (tối đa 40 dòng đầu)</strong></summary>
+                <ul class="rows" style="margin-top: var(--s-3)">
+                    @foreach (var err in report.SampleErrors)
+                    {
+                        <li><span class="field__error">@err</span></li>
+                    }
+                </ul>
+            </details>
+        }
+    </section>
+}
+
+<div class="stack-panels">
+    @foreach (var s in strategies)
+    {
+        <section class="card m-nolift" aria-labelledby="csv-@s.DatasetKey">
+            <div class="card__head">
+                <div>
+                    <span class="t-label">Bộ dữ liệu: @s.DatasetKey</span>
+                    <h2 id="csv-@s.DatasetKey">@s.DisplayName</h2>
+                </div>
+                <div class="btn-row">
+                    <a class="btn btn--primary btn--sm" asp-action="Export" asp-route-dataset="@s.DatasetKey">Xuất file CSV</a>
+                    @if (s.SupportsImport)
+                    {
+                        <a class="btn btn--secondary btn--sm" asp-action="Template" asp-route-dataset="@s.DatasetKey">Tải file CSV mẫu</a>
+                    }
+                </div>
+            </div>
+            <p class="muted" style="margin: 0 0 var(--s-3)">@s.Description</p>
+            <p class="t-small muted" style="margin: 0 0 var(--s-4)">
+                <strong>Cột chuẩn:</strong> <code>@string.Join(", ", s.TemplateHeaders)</code>
+            </p>
+
+            @if (s.SupportsImport)
+            {
+                <form asp-action="Import" method="post" enctype="multipart/form-data" class="form form--3" style="padding-top: var(--s-3); border-top: 1px solid var(--line)">
+                    <input type="hidden" name="dataset" value="@s.DatasetKey" />
+                    <div class="field" style="grid-column: span 2">
+                        <label for="file-@s.DatasetKey">Chọn tệp .csv cần nhập (tối đa 50 MB, hỗ trợ hàng chục nghìn dòng)</label>
+                        <input id="file-@s.DatasetKey" name="file" type="file" accept=".csv,text/csv" required />
+                    </div>
+                    <div class="btn-row" style="align-items:flex-end">
+                        <button class="btn btn--secondary" type="submit">Nhập CSV vào hệ thống</button>
+                    </div>
+                </form>
+            }
+        </section>
+    }
+</div>

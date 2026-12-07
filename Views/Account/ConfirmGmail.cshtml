@@ -1,0 +1,32 @@
+@model GmailOperationResult
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    Layout = isAuthenticated ? "_Layout" : "_PublicLayout";
+    ViewData["Title"] = Model.Succeeded ? "Xác thực Gmail thành công" : "Xác thực Gmail không thành công";
+}
+
+<section class="@(isAuthenticated ? "card m-nolift" : "") check-result @(Model.Succeeded ? "check-result--ok" : "check-result--err")" aria-live="polite">
+    <div class="card__head" style="margin-bottom: var(--s-4)">
+        <div>
+            <span class="t-label">Xác thực liên kết Gmail 1 chạm</span>
+            <h1>@(Model.Succeeded ? "Đã xác thực tài khoản Gmail!" : "Không thể xác thực liên kết")</h1>
+        </div>
+        <span class="badge @(Model.Succeeded ? "badge--success" : "badge--error")">
+            @(Model.Succeeded ? "Thành công" : "Hết hạn / Lỗi")
+        </span>
+    </div>
+
+    <p style="margin-bottom: var(--s-5); line-height: 1.65;">@Model.Message</p>
+
+    <div class="btn-row">
+        @if (isAuthenticated)
+        {
+            <a class="btn btn--primary" asp-controller="Account" asp-action="Profile">Về hồ sơ cá nhân</a>
+            <a class="btn btn--secondary" asp-controller="Academic" asp-action="Index">Mở cổng học vụ</a>
+        }
+        else
+        {
+            <a class="btn btn--primary" asp-controller="Account" asp-action="Login">Đăng nhập Campus</a>
+        }
+    </div>
+</section>

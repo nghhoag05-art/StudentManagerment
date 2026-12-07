@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1820" height="1310" viewBox="0 0 1820 1310">
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', 'Calibri', Arial, sans-serif; }
+    </style>
+    <filter id="boxShadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="openArrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 10 6 L 1 10.5" fill="none" stroke="context-stroke" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="realizeArrow" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <polygon points="1,1.5 12,7 1,12.5" fill="#FFFFFF" stroke="#047857" stroke-width="1.8"/>
+    </marker>
+  </defs>
+
+  <rect width="1820" height="1310" fill="#FFFFFF"/>
+
+  <text x="910.0" y="44" text-anchor="middle" font-size="24" font-weight="800" fill="#0F172A">
+    Design Patterns &amp; Large CSV Architecture Class Diagram — SIMS (P3 / M2)
+  </text>
+  <text x="910.0" y="70" text-anchor="middle" font-size="13.5" font-weight="500" fill="#475569">
+    Factory · Strategy · Streaming Parser/Adapter (LSP) · Builder · SRP Validator · Repository (DIP) · Caching Proxy
+  </text>
+
+  <line x1="1184" y1="108" x2="1184" y2="1165" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <polyline points="365.0,185.0 455.0,185.0" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#openArrow)"/><rect x="377.0" y="160.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="380.0" y="173.0" text-anchor="start" font-size="12.5" font-weight="700" fill="#0F5132">1</text><rect x="419.0" y="160.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="438.0" y="173.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1</text><rect x="384.5" y="193.0" width="51.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="410.0" y="206.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#475569">«use»</text><polyline points="870.0,185.0 785.0,185.0" fill="none" stroke="#047857" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/><rect x="787.7" y="158.0" width="80.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="828.0" y="171.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«realize»</text><polyline points="620.0,260.0 620.0,302.0 210.0,302.0 210.0,345.0" fill="none" stroke="#1E293B" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#openArrow)"/><rect x="334.0" y="283.0" width="162.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="415.0" y="296.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#475569">«creates / resolves»</text><rect x="586.0" y="265.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="605.0" y="278.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1</text><rect x="153.0" y="320.0" width="42.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="192.0" y="333.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1..*</text><polyline points="210.0,620.0 210.0,510.0" fill="none" stroke="#047857" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/><rect x="169.7" y="555.0" width="80.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="210.0" y="568.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«realize»</text><polyline points="620.0,620.0 620.0,510.0" fill="none" stroke="#047857" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/><rect x="579.7" y="555.0" width="80.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="620.0" y="568.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«realize»</text><polyline points="1007.0,620.0 1007.0,510.0" fill="none" stroke="#047857" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/><rect x="966.7" y="555.0" width="80.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="1007.0" y="568.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«realize»</text><polyline points="365.0,427.0 455.0,427.0" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#openArrow)"/><rect x="377.0" y="402.0" width="42.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="380.0" y="415.0" text-anchor="start" font-size="12.5" font-weight="700" fill="#0F5132">1..*</text><rect x="419.0" y="402.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="438.0" y="415.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1</text><rect x="384.5" y="435.0" width="51.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="410.0" y="448.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#475569">«use»</text><polyline points="785.0,427.0 870.0,427.0" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#openArrow)"/><rect x="797.0" y="402.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="800.0" y="415.0" text-anchor="start" font-size="12.5" font-weight="700" fill="#0F5132">1</text><rect x="814.0" y="402.0" width="42.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="853.0" y="415.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1..*</text><rect x="802.5" y="435.0" width="51.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="828.0" y="448.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#475569">«use»</text><polyline points="210.0,815.0 210.0,920.0" fill="none" stroke="#1E293B" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#openArrow)"/><rect x="147.5" y="855.0" width="125.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="210.0" y="868.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#475569">«builds report»</text><rect x="173.0" y="822.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="192.0" y="835.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1</text><rect x="173.0" y="895.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="192.0" y="908.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1</text><polyline points="940.0,815.0 940.0,868.0 645.0,868.0 645.0,920.0" fill="none" stroke="#1E293B" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#openArrow)"/><rect x="722.1" y="849.0" width="139.8" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="792.0" y="862.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#475569">«validates email»</text><rect x="903.0" y="822.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="922.0" y="835.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1</text><rect x="608.0" y="895.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="627.0" y="908.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1</text><polyline points="365.0,790.0 428.0,790.0 428.0,1188.0 1017.0,1188.0 1017.0,1152.0" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#openArrow)"/><rect x="631.6" y="1169.0" width="176.8" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="720.0" y="1182.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#475569">«persists via EF Core»</text><rect x="1033.0" y="1157.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="1036.0" y="1170.0" text-anchor="start" font-size="12.5" font-weight="700" fill="#0F5132">1</text><polyline points="1480.0,185.0 1515.0,185.0" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#openArrow)"/><polyline points="1352.0,260.0 1352.0,345.0" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#openArrow)"/><rect x="1316.0" y="267.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="1335.0" y="280.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1</text><rect x="1316.0" y="320.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="1335.0" y="333.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1</text><rect x="1364.5" y="291.0" width="51.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="1390.0" y="304.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#475569">«use»</text><polyline points="1645.0,345.0 1645.0,260.0" fill="none" stroke="#047857" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/><rect x="1604.7" y="291.0" width="80.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="1645.0" y="304.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«realize»</text><polyline points="1352.0,620.0 1352.0,510.0" fill="none" stroke="#047857" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/><rect x="1311.7" y="555.0" width="80.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="1352.0" y="568.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«realize»</text><polyline points="1480.0,718.0 1515.0,718.0" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#openArrow)"/><polyline points="1645.0,920.0 1645.0,815.0" fill="none" stroke="#047857" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/><rect x="1604.7" y="855.0" width="80.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="1645.0" y="868.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«realize»</text><polyline points="1515.0,1025.0 1145.0,1025.0" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#openArrow)"/><rect x="1459.0" y="1000.0" width="42.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="1498.0" y="1013.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0F5132">1..*</text><rect x="1159.0" y="1000.0" width="22.0" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="1162.0" y="1013.0" text-anchor="start" font-size="12.5" font-weight="700" fill="#0F5132">1</text><rect x="1234.2" y="1000.0" width="191.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.95"/><text x="1330.0" y="1013.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#475569">«uses EF Core DbContext»</text>
+  <g>
+  <rect x="55" y="110" width="310" height="150" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="55" y="110" width="310" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="210.0" y="129.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Presentation»</text>
+  <text x="210.0" y="151.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">DataTransferController</text>
+  <text x="66" y="182" font-size="12.2" fill="#334155">- _factory : ICsvDatasetStrategyFactory</text>
+  <line x1="55" y1="197" x2="365" y2="197" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="66" y="217" font-size="12.2" fill="#0F172A">+ Export(dataset) : IActionResult</text>
+  <text x="66" y="236" font-size="12.2" fill="#0F172A">+ Import(dataset, file) : IActionResult</text>
+</g><g>
+  <rect x="455" y="110" width="330" height="150" fill="#FFFFFF" stroke="#047857" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="455" y="110" width="330" height="54" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+  <text x="620.0" y="129.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«interface»</text>
+  <text x="620.0" y="151.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">ICsvDatasetStrategyFactory</text>
+  <rect x="714.6" y="99.0" width="64.4" height="20" rx="10" fill="#0F5132"/>
+  <text x="746.8" y="112.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Factory</text>
+  <text x="466" y="184" font-size="12.2" fill="#0F172A">+ Resolve(datasetKey) : ICsvDatasetStrategy</text>
+  <text x="466" y="203" font-size="12.2" fill="#0F172A">+ GetAvailableDatasets() : IReadOnlyList</text>
+</g><g>
+  <rect x="870" y="110" width="275" height="150" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="870" y="110" width="275" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="1007.5" y="129.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Infrastructure.Csv»</text>
+  <text x="1007.5" y="151.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">CsvDatasetStrategyFactory</text>
+  <text x="881" y="182" font-size="12.2" fill="#334155">- _strategies : Dictionary&lt;string, Strategy&gt;</text>
+  <line x1="870" y1="197" x2="1145" y2="197" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="881" y="217" font-size="12.2" fill="#0F172A">+ Resolve(datasetKey) : ICsvDatasetStrategy</text>
+</g><g>
+  <rect x="55" y="345" width="310" height="165" fill="#FFFFFF" stroke="#047857" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="55" y="345" width="310" height="54" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+  <text x="210.0" y="364.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«interface»</text>
+  <text x="210.0" y="386.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">ICsvDatasetStrategy</text>
+  <rect x="287.4" y="334.0" width="71.6" height="20" rx="10" fill="#0F5132"/>
+  <text x="323.2" y="347.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Strategy</text>
+  <text x="66" y="417" font-size="12.2" fill="#334155">+ DatasetKey : string</text>
+  <text x="66" y="436" font-size="12.2" fill="#334155">+ DisplayName : string</text>
+  <line x1="55" y1="451" x2="365" y2="451" stroke="#047857" stroke-width="1.2"/>
+  <text x="66" y="471" font-size="12.2" fill="#0F172A">+ ExportToStreamAsync(out) : Task&lt;long&gt;</text>
+  <text x="66" y="490" font-size="12.2" fill="#0F172A">+ ImportFromStreamAsync(in) : Task&lt;Report&gt;</text>
+</g><g>
+  <rect x="455" y="345" width="330" height="165" fill="#FFFFFF" stroke="#047857" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="455" y="345" width="330" height="54" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+  <text x="620.0" y="364.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«interface»</text>
+  <text x="620.0" y="386.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">ICsvStreamEngine</text>
+  <rect x="700.2" y="334.0" width="78.8" height="20" rx="10" fill="#0F5132"/>
+  <text x="739.6" y="347.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Streaming</text>
+  <text x="466" y="417" font-size="12.2" fill="#334155">- BufferSize : int = 64 KB</text>
+  <line x1="455" y1="432" x2="785" y2="432" stroke="#047857" stroke-width="1.2"/>
+  <text x="466" y="452" font-size="12.2" fill="#0F172A">+ ReadStreamAsync&lt;T&gt;(in, mapper) : IAsyncEnum</text>
+  <text x="466" y="471" font-size="12.2" fill="#0F172A">+ WriteStreamAsync&lt;T&gt;(out, seq, mapper) : Task</text>
+</g><g>
+  <rect x="870" y="345" width="275" height="165" fill="#FFFFFF" stroke="#047857" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="870" y="345" width="275" height="54" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+  <text x="1007.5" y="364.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«interface»</text>
+  <text x="1007.5" y="386.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">ICsvRecordMapper&lt;T&gt;</text>
+  <rect x="1031.4" y="334.0" width="107.6" height="20" rx="10" fill="#0F5132"/>
+  <text x="1085.2" y="347.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Adapter / LSP</text>
+  <text x="881" y="417" font-size="12.2" fill="#334155">+ Headers : string[]</text>
+  <line x1="870" y1="432" x2="1145" y2="432" stroke="#047857" stroke-width="1.2"/>
+  <text x="881" y="452" font-size="12.2" fill="#0F172A">+ TryParseRow(fields, row, out item) : bool</text>
+  <text x="881" y="471" font-size="12.2" fill="#0F172A">+ FormatRow(item) : string[]</text>
+</g><g>
+  <rect x="55" y="620" width="310" height="195" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="55" y="620" width="310" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="210.0" y="639.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Infrastructure.Csv»</text>
+  <text x="210.0" y="661.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">Concrete CSV Strategies</text>
+  <text x="66" y="692" font-size="12.2" fill="#334155">StudentCsvStrategy (batch upsert)</text>
+  <text x="66" y="711" font-size="12.2" fill="#334155">CourseCsvStrategy (faculty link)</text>
+  <text x="66" y="730" font-size="12.2" fill="#334155">GradeCsvStrategy (published grades)</text>
+  <line x1="55" y1="745" x2="365" y2="745" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="66" y="765" font-size="12.2" fill="#0F172A">+ ExportToStreamAsync(out) : Task&lt;long&gt;</text>
+  <text x="66" y="784" font-size="12.2" fill="#0F172A">+ ImportFromStreamAsync(in) : Task&lt;Report&gt;</text>
+</g><g>
+  <rect x="455" y="620" width="330" height="195" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="455" y="620" width="330" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="620.0" y="639.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Application.Csv»</text>
+  <text x="620.0" y="661.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">CsvStreamEngine</text>
+  <text x="466" y="692" font-size="12.2" fill="#334155">- BufferSize : int = 65536 (64 KB)</text>
+  <text x="466" y="711" font-size="12.2" fill="#334155">- Encoding : UTF-8 with BOM</text>
+  <line x1="455" y1="726" x2="785" y2="726" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="466" y="746" font-size="12.2" fill="#0F172A">+ ReadStreamAsync&lt;T&gt;(...) : IAsyncEnum</text>
+  <text x="466" y="765" font-size="12.2" fill="#0F172A">+ WriteStreamAsync&lt;T&gt;(...) : Task&lt;long&gt;</text>
+  <text x="466" y="784" font-size="12.2" fill="#0F172A">+ ParseFields(line) : string[] (RFC-4180)</text>
+  <text x="466" y="803" font-size="12.2" fill="#0F172A">+ FormatLine(fields) : string</text>
+</g><g>
+  <rect x="870" y="620" width="275" height="195" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="870" y="620" width="275" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="1007.5" y="639.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Application.Csv»</text>
+  <text x="1007.5" y="661.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">Concrete CSV Mappers</text>
+  <text x="881" y="692" font-size="12.2" fill="#334155">StudentCsvMapper : Mapper&lt;StudentRec&gt;</text>
+  <text x="881" y="711" font-size="12.2" fill="#334155">CourseCsvMapper : Mapper&lt;CourseRec&gt;</text>
+  <text x="881" y="730" font-size="12.2" fill="#334155">GradeCsvMapper : Mapper&lt;GradeRec&gt;</text>
+  <line x1="870" y1="745" x2="1145" y2="745" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="881" y="765" font-size="12.2" fill="#0F172A">+ TryParseRow(...) : bool</text>
+  <text x="881" y="784" font-size="12.2" fill="#0F172A">+ FormatRow(...) : string[]</text>
+</g><g>
+  <rect x="55" y="920" width="340" height="232" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="55" y="920" width="340" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="225.0" y="939.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Application.Csv»</text>
+  <text x="225.0" y="961.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">CsvImportReportBuilder</text>
+  <rect x="324.6" y="909.0" width="64.4" height="20" rx="10" fill="#0F5132"/>
+  <text x="356.8" y="922.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Builder</text>
+  <text x="66" y="992" font-size="12.2" fill="#334155">- _totalRowsRead : int</text>
+  <text x="66" y="1011" font-size="12.2" fill="#334155">- _insertedCount / _updatedCount : int</text>
+  <text x="66" y="1030" font-size="12.2" fill="#334155">- _errorCount : int</text>
+  <text x="66" y="1049" font-size="12.2" fill="#334155">- _maxSampleErrors : int (bounded)</text>
+  <line x1="55" y1="1064" x2="395" y2="1064" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="66" y="1084" font-size="12.2" fill="#0F172A">+ IncrementRead() : Builder</text>
+  <text x="66" y="1103" font-size="12.2" fill="#0F172A">+ AddError(row, msg) : Builder</text>
+  <text x="66" y="1122" font-size="12.2" fill="#0F172A">+ WithElapsedMilliseconds(ms) : Builder</text>
+  <text x="66" y="1141" font-size="12.2" fill="#0F172A">+ Build() : CsvImportReport</text>
+</g><g>
+  <rect x="470" y="920" width="355" height="232" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="470" y="920" width="355" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="647.5" y="939.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Application.Services»</text>
+  <text x="647.5" y="961.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">GmailAddressValidator</text>
+  <rect x="711.4" y="909.0" width="107.6" height="20" rx="10" fill="#0F5132"/>
+  <text x="765.2" y="922.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">SRP Validator</text>
+  <text x="481" y="992" font-size="12.2" fill="#334155">- AllowedDomains : gmail.com, googlemail.com</text>
+  <text x="481" y="1011" font-size="12.2" fill="#334155">- LocalPartRule : 6..30 chars, no &#x27;..&#x27;</text>
+  <line x1="470" y1="1026" x2="825" y2="1026" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="481" y="1046" font-size="12.2" fill="#0F172A">+ Validate(email) : GmailValidationResult</text>
+  <text x="481" y="1065" font-size="12.2" fill="#0F172A">+ Canonicalize(email) : string</text>
+  <text x="481" y="1084" font-size="12.2" fill="#0F172A">+ Mask(email) : string</text>
+</g><g>
+  <rect x="890" y="920" width="255" height="232" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="890" y="920" width="255" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="1017.5" y="939.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Infrastructure.Persistence»</text>
+  <text x="1017.5" y="961.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">ApplicationDbContext</text>
+  <text x="901" y="992" font-size="12.2" fill="#334155">+ Students : DbSet&lt;Student&gt;</text>
+  <text x="901" y="1011" font-size="12.2" fill="#334155">+ Courses : DbSet&lt;Course&gt;</text>
+  <text x="901" y="1030" font-size="12.2" fill="#334155">+ ClassSections : DbSet&lt;ClassSection&gt;</text>
+  <text x="901" y="1049" font-size="12.2" fill="#334155">+ Grades : DbSet&lt;Grade&gt;</text>
+  <line x1="890" y1="1064" x2="1145" y2="1064" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="901" y="1084" font-size="12.2" fill="#0F172A">+ SaveChangesAsync() : Task&lt;int&gt;</text>
+  <text x="901" y="1103" font-size="12.2" fill="#0F172A">+ BeginTransactionAsync() : Task</text>
+</g><g>
+  <rect x="1225" y="110" width="255" height="150" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="1225" y="110" width="255" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="1352.5" y="129.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Presentation»</text>
+  <text x="1352.5" y="151.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">StudentsController</text>
+  <text x="1236" y="182" font-size="12.2" fill="#334155">- _studentService : IStudentService</text>
+  <text x="1236" y="201" font-size="12.2" fill="#334155">- _permissions : IPermissionChecker</text>
+  <line x1="1225" y1="216" x2="1480" y2="216" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="1236" y="236" font-size="12.2" fill="#0F172A">+ Index(filters, page) : Task&lt;View&gt;</text>
+  <text x="1236" y="255" font-size="12.2" fill="#0F172A">+ BulkAction(ids, action) : Task</text>
+</g><g>
+  <rect x="1515" y="110" width="260" height="150" fill="#FFFFFF" stroke="#047857" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="1515" y="110" width="260" height="54" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+  <text x="1645.0" y="129.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«interface»</text>
+  <text x="1645.0" y="151.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">IPermissionChecker</text>
+  <rect x="1719.0" y="99.0" width="50.0" height="20" rx="10" fill="#0F5132"/>
+  <text x="1744.0" y="112.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Proxy</text>
+  <text x="1526" y="184" font-size="12.2" fill="#0F172A">+ HasPermissionAsync(user, policy) : bool</text>
+</g><g>
+  <rect x="1225" y="345" width="255" height="165" fill="#FFFFFF" stroke="#047857" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="1225" y="345" width="255" height="54" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+  <text x="1352.5" y="364.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«interface»</text>
+  <text x="1352.5" y="386.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">IStudentService</text>
+  <rect x="1438.4" y="334.0" width="35.6" height="20" rx="10" fill="#0F5132"/>
+  <text x="1456.2" y="347.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">DIP</text>
+  <text x="1236" y="419" font-size="12.2" fill="#0F172A">+ GetAllAsync() : Task&lt;List&lt;Student&gt;&gt;</text>
+  <text x="1236" y="438" font-size="12.2" fill="#0F172A">+ CreateAsync(st) : Task&lt;Student&gt;</text>
+  <text x="1236" y="457" font-size="12.2" fill="#0F172A">+ UpdateAsync(id, st) : Task&lt;bool&gt;</text>
+  <text x="1236" y="476" font-size="12.2" fill="#0F172A">+ DeleteAsync(id) : Task&lt;bool&gt;</text>
+</g><g>
+  <rect x="1515" y="345" width="260" height="165" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="1515" y="345" width="260" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="1645.0" y="364.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Application.Services»</text>
+  <text x="1645.0" y="386.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">PermissionChecker</text>
+  <text x="1526" y="417" font-size="12.2" fill="#334155">- _roleRepo : IRoleRepository</text>
+  <text x="1526" y="436" font-size="12.2" fill="#334155">- _cache : Dictionary&lt;string, AppRole&gt;</text>
+  <line x1="1515" y1="451" x2="1775" y2="451" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="1526" y="471" font-size="12.2" fill="#0F172A">+ HasPermissionAsync(user, policy) : bool</text>
+  <text x="1526" y="490" font-size="12.2" fill="#0F172A">- ResolveRoleCached(name) : AppRole</text>
+</g><g>
+  <rect x="1225" y="620" width="255" height="195" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="1225" y="620" width="255" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="1352.5" y="639.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Application.Services»</text>
+  <text x="1352.5" y="661.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">StudentService</text>
+  <text x="1236" y="692" font-size="12.2" fill="#334155">- _repository : IStudentRepository</text>
+  <line x1="1225" y1="707" x2="1480" y2="707" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="1236" y="727" font-size="12.2" fill="#0F172A">+ GetAllAsync() : Task&lt;List&lt;Student&gt;&gt;</text>
+  <text x="1236" y="746" font-size="12.2" fill="#0F172A">+ CreateAsync(st) : Task&lt;Student&gt;</text>
+  <text x="1236" y="765" font-size="12.2" fill="#0F172A">+ UpdateAsync(id, st) : Task&lt;bool&gt;</text>
+  <text x="1236" y="784" font-size="12.2" fill="#0F172A">+ IsStudentCodeAvailableAsync() : bool</text>
+</g><g>
+  <rect x="1515" y="620" width="260" height="195" fill="#FFFFFF" stroke="#047857" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="1515" y="620" width="260" height="54" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+  <text x="1645.0" y="639.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#047857">«interface»</text>
+  <text x="1645.0" y="661.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">IStudentRepository</text>
+  <rect x="1683.0" y="609.0" width="86.0" height="20" rx="10" fill="#0F5132"/>
+  <text x="1726.0" y="622.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Repository</text>
+  <text x="1526" y="694" font-size="12.2" fill="#0F172A">+ GetAllAsync() : Task&lt;List&lt;Student&gt;&gt;</text>
+  <text x="1526" y="713" font-size="12.2" fill="#0F172A">+ GetByIdAsync(id) : Task&lt;Student?&gt;</text>
+  <text x="1526" y="732" font-size="12.2" fill="#0F172A">+ ExistsByCodeAsync(code) : bool</text>
+  <text x="1526" y="751" font-size="12.2" fill="#0F172A">+ AddAsync / UpdateAsync / DeleteAsync</text>
+</g><g>
+  <rect x="1515" y="920" width="260" height="232" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8" filter="url(#boxShadow)"/>
+  <rect x="1515" y="920" width="260" height="54" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="1645.0" y="939.0" text-anchor="middle" font-size="11.5" font-style="italic" font-weight="600" fill="#1E293B">«Infrastructure.Repositories»</text>
+  <text x="1645.0" y="961.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">StudentRepository</text>
+  <text x="1526" y="992" font-size="12.2" fill="#334155">- _dbContext : ApplicationDbContext</text>
+  <line x1="1515" y1="1007" x2="1775" y2="1007" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="1526" y="1027" font-size="12.2" fill="#0F172A">+ GetAllAsync() : Task&lt;List&lt;Student&gt;&gt;</text>
+  <text x="1526" y="1046" font-size="12.2" fill="#0F172A">+ GetByIdAsync(id) : Task&lt;Student?&gt;</text>
+  <text x="1526" y="1065" font-size="12.2" fill="#0F172A">+ AddAsync(student) : Task</text>
+  <text x="1526" y="1084" font-size="12.2" fill="#0F172A">+ UpdateAsync / DeleteAsync</text>
+</g>
+
+  <g transform="translate(55, 1232)">
+    <rect x="0" y="0" width="1720" height="48" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+
+    <rect x="24" y="14" width="22" height="20" rx="2" fill="#ECFDF5" stroke="#047857" stroke-width="1.6"/>
+    <text x="56" y="29" font-size="13" font-weight="600" fill="#065F46">«interface» Abstraction (DIP)</text>
+
+    <line x1="275" y1="24" x2="335" y2="24" stroke="#047857" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/>
+    <text x="347" y="29" font-size="13" font-weight="600" fill="#1E293B">Interface Realization (implements)</text>
+
+    <line x1="615" y1="24" x2="675" y2="24" stroke="#1E293B" stroke-width="1.9" marker-end="url(#openArrow)"/>
+    <text x="687" y="29" font-size="13" font-weight="600" fill="#1E293B">Directed Association</text>
+
+    <line x1="885" y1="24" x2="945" y2="24" stroke="#1E293B" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#openArrow)"/>
+    <text x="957" y="29" font-size="13" font-weight="600" fill="#1E293B">Dependency («use» / «creates» / «validates»)</text>
+
+    <rect x="1315" y="13" width="66" height="20" rx="10" fill="#0F5132"/>
+    <text x="1348" y="26.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Pattern</text>
+    <text x="1392" y="29" font-size="13" font-weight="600" fill="#1E293B">GoF / Architectural Design Pattern Tag</text>
+  </g>
+</svg>

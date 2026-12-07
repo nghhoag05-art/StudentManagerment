@@ -1,0 +1,35 @@
+@model Course
+@{
+    ViewData["Title"] = "Sửa môn học";
+    var faculties = ViewBag.Faculties as IReadOnlyList<StudyProgram> ?? [];
+    var currentFacultyId = ViewBag.CurrentFacultyId as int?;
+    var currentSemesterNo = ViewBag.CurrentSemesterNo as int? ?? 1;
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Môn học</p>
+        <h1>Sửa môn học @Model.CourseCode</h1>
+    </div>
+</div>
+<section class="card m-nolift" aria-label="Biểu mẫu sửa môn học">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="form">
+        <input asp-for="Id" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="field__summary field__error"></div>
+        <div class="field"><label asp-for="CourseCode">Mã môn học</label><input asp-for="CourseCode" /><span asp-validation-for="CourseCode" class="field__error"></span></div>
+        <div class="field"><label asp-for="Name">Tên môn học</label><input asp-for="Name" /><span asp-validation-for="Name" class="field__error"></span></div>
+        <div class="field">
+            <label for="facultyId">Khoa / Ngành phụ trách</label>
+            <select id="facultyId" name="facultyId">
+                <option value="">Chưa gắn khoa</option>
+                @foreach (var f in faculties)
+                {
+                    <option value="@f.Id" selected="@(currentFacultyId == f.Id)">@f.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field"><label for="semesterNo">Học kỳ chuẩn</label><input id="semesterNo" name="semesterNo" type="number" min="1" max="12" value="@currentSemesterNo" /></div>
+        <div class="field"><label asp-for="Credits">Số tín chỉ</label><input asp-for="Credits" min="1" max="12" inputmode="numeric" /><span asp-validation-for="Credits" class="field__error"></span></div>
+        <div class="field"><label asp-for="Description">Mô tả môn học</label><input asp-for="Description" maxlength="500" /><span asp-validation-for="Description" class="field__error"></span></div>
+        <div class="btn-row"><button class="btn btn--primary" type="submit">Lưu thay đổi</button><a class="btn btn--secondary" asp-action="Index">Quay lại danh sách</a></div>
+    </form>
+</section>

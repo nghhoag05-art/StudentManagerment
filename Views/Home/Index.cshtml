@@ -1,0 +1,198 @@
+@model DashboardViewModel
+@inject IPermissionChecker Permissions
+@{
+    ViewData["Title"] = "Tổng quan";
+    var isStudent = User.IsInRole(UserRoles.Student);
+    var canViewStudents = await Permissions.HasPermissionAsync(User, AppPolicies.ViewStudents);
+    var canViewCourses = await Permissions.HasPermissionAsync(User, AppPolicies.ViewCourses);
+    var canViewInstructors = await Permissions.HasPermissionAsync(User, AppPolicies.ViewInstructors);
+    var canManageEnrollments = await Permissions.HasPermissionAsync(User, AppPolicies.ManageEnrollments);
+    var canViewAttendance = await Permissions.HasPermissionAsync(User, AppPolicies.ViewAttendance);
+    var canManageAttendance = await Permissions.HasPermissionAsync(User, AppPolicies.ManageAttendance);
+    var canManageUsers = await Permissions.HasPermissionAsync(User, AppPolicies.ManageUsersAndRoles);
+    var today = DateTime.Today.ToString("dddd, dd/MM/yyyy", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+    var hasMetrics = canViewStudents || canViewCourses || canViewInstructors
+        || Model.EnrollmentCount.HasValue || Model.AttendanceSessionCount.HasValue || Model.UserCount.HasValue;
+    var showsAssigned = Model.CurrentInstructorProfile is not null && !canManageUsers;
+    var displayCourses = showsAssigned ? Model.AssignedCourses : Model.Courses;
+}
+
+<div class="page-head">
+    <div>
+        <p class="page-head__label">@(char.ToUpper(today[0]) + today[1..])</p>
+        <h1>Chào @(User.Identity?.Name ?? "bạn")</h1>
+    </div>
+    @if (canManageAttendance || canManageEnrollments)
+    {
+        <div class="btn-row">
+            @if (canManageAttendance)
+            {
+                <a class="btn btn--primary" asp-controller="Attendance" asp-action="Index">Điểm danh lớp học</a>
+            }
+            @if (canManageEnrollments)
+            {
+                <a class="btn btn--secondary" asp-controller="Enrollments" asp-action="Index">Ghi danh sinh viên</a>
+            }
+        </div>
+    }
+</div>
+
+@if (isStudent)
+{
+    <div class="stats stats--auto">
+        @if (canViewCourses)
+        {
+            <a class="card" asp-controller="Courses" asp-action="Index">
+                <span class="stat__label">Khóa học đã ghi danh</span>
+                <span class="stat__value">@Model.MyEnrollments.Count</span>
+                <span class="stat__foot">Xem khóa học của tôi</span>
+            </a>
+        }
+        @if (canViewAttendance && Model.MyAttendance is not null)
+        {
+            <a class="card" asp-controller="Attendance" asp-action="My">
+                <span class="stat__label">Chuyên cần</span>
+                <span class="stat__value">@Model.MyAttendance.AttendanceRatePercent%</span>
+                <span class="stat__foot">Xem lịch sử điểm danh</span>
+            </a>
+        }
+    </div>
+
+    <div class="split">
+        @if (canViewCourses)
+        {
+            <section class="card m-nolift" aria-labelledby="enrolled-title">
+                <div class="card__head"><h2 id="enrolled-title">Khóa học của tôi</h2></div>
+                <partial name="_EnrolledCourses" model="Model.MyEnrollments" />
+            </section>
+        }
+        <section class="card m-nolift" aria-labelledby="student-profile-title">
+            <div class="card__head">
+                <h2 id="student-profile-title">Hồ sơ sinh viên</h2>
+                <a class="link" asp-controller="Account" asp-action="Profile">Xem hồ sơ</a>
+            </div>
+            @if (Model.CurrentStudentProfile is { } student)
+            {
+                <ul class="rows">
+                    <li><span class="rows__name">Mã sinh viên</span><span class="rows__value">@student.StudentCode</span></li>
+                    <li><span class="rows__name">Họ và tên</span><span class="rows__value">@student.FullName</span></li>
+                    <li><span class="rows__name">Ngày nhập học</span><span class="rows__value">@student.EnrolledOn.ToString("dd/MM/yyyy")</span></li>
+                </ul>
+            }
+            else
+            {
+                <p class="empty">Tài khoản chưa có hồ sơ sinh viên. Hãy liên hệ phòng đào tạo để kiểm tra.</p>
+            }
+        </section>
+    </div>
+}
+else
+{
+    if (hasMetrics)
+    {
+        <div class="stats stats--auto">
+            @if (canViewStudents)
+            {
+                <a class="card" asp-controller="Students" asp-action="Index">
+                    <span class="stat__label">Sinh viên</span><span class="stat__value">@Model.StudentCount</span>
+                    <span class="stat__foot">Xem danh sách</span>
+                </a>
+            }
+            @if (canViewCourses)
+            {
+                <a class="card" asp-controller="Courses" asp-action="Index">
+                    <span class="stat__label">Khóa học</span><span class="stat__value">@Model.CourseCount</span>
+                    <span class="stat__foot">Xem danh sách</span>
+                </a>
+            }
+            @if (canViewInstructors)
+            {
+                <a class="card" asp-controller="Instructors" asp-action="Index">
+                    <span class="stat__label">Giảng viên</span><span class="stat__value">@Model.InstructorCount</span>
+                    <span class="stat__foot">Xem danh sách</span>
+                </a>
+            }
+            @if (canManageEnrollments && Model.EnrollmentCount.HasValue)
+            {
+                <a class="card" asp-controller="Enrollments" asp-action="Index">
+                    <span class="stat__label">Lượt ghi danh</span><span class="stat__value">@Model.EnrollmentCount.Value</span>
+                    <span class="stat__foot">Xem ghi danh</span>
+                </a>
+            }
+            @if (canManageAttendance && Model.AttendanceSessionCount.HasValue)
+            {
+                <a class="card" asp-controller="Attendance" asp-action="Index">
+                    <span class="stat__label">Buổi điểm danh</span><span class="stat__value">@Model.AttendanceSessionCount.Value</span>
+                    <span class="stat__foot">Mở sổ điểm danh</span>
+                </a>
+            }
+            @if (canManageUsers && Model.UserCount.HasValue)
+            {
+                <a class="card" asp-controller="Users" asp-action="Index">
+                    <span class="stat__label">Tài khoản</span><span class="stat__value">@Model.UserCount.Value</span>
+                    <span class="stat__foot">Xem tài khoản</span>
+                </a>
+            }
+        </div>
+    }
+
+    <div class="split">
+        @if (canViewStudents)
+        {
+            <section class="card m-nolift" aria-labelledby="recent-title">
+                <div class="card__head">
+                    <h2 id="recent-title">Sinh viên mới</h2>
+                    <a class="link" asp-controller="Students" asp-action="Index">Tất cả sinh viên</a>
+                </div>
+                @if (Model.RecentStudents.Count == 0)
+                {
+                    <p class="empty">Chưa có sinh viên nào.</p>
+                }
+                else
+                {
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead><tr><th scope="col">Sinh viên</th><th scope="col">Mã số</th><th scope="col">Ngày nhập học</th></tr></thead>
+                            <tbody>
+                                @foreach (var student in Model.RecentStudents)
+                                {
+                                    <tr>
+                                        <td><span class="who__name">@student.FullName</span><span class="who__sub">@student.Email</span></td>
+                                        <td><span class="code">@student.StudentCode</span></td>
+                                        <td class="muted">@student.EnrolledOn.ToString("dd/MM/yyyy")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        }
+
+        @if (canViewCourses)
+        {
+            <section class="card m-nolift" aria-labelledby="courses-title">
+                <div class="card__head">
+                    <h2 id="courses-title">@(showsAssigned ? "Khóa học phụ trách" : "Khóa học")</h2>
+                    <a class="link" asp-controller="Courses" asp-action="Index">Xem danh sách</a>
+                </div>
+                @if (displayCourses.Count == 0)
+                {
+                    <p class="empty">@(showsAssigned ? "Bạn chưa được phân công khóa học nào." : "Chưa có khóa học nào.")</p>
+                }
+                else
+                {
+                    <ul class="rows rows--list">
+                        @foreach (var course in displayCourses)
+                        {
+                            <li>
+                                <span class="rows__name"><span class="code">@course.CourseCode</span> @course.Name</span>
+                                <span class="rows__value">@course.Credits tín chỉ</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        }
+    </div>
+}

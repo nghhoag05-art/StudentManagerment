@@ -1,0 +1,248 @@
+@model IReadOnlyList<Instructor>
+@inject IPermissionChecker Permissions
+@{
+    ViewData["Title"] = "Giảng viên";
+    var canManage = await Permissions.HasPermissionAsync(User, AppPolicies.ManageInstructors);
+    var userGmails = ViewBag.UserGmails as Dictionary<int, (string? LinkedGmail, DateTime? GmailVerifiedAtUtc)> ?? new();
+    var instructorMeta = ViewBag.InstructorMeta as Dictionary<int, InstructorHierarchyMeta> ?? new();
+    var departments = ViewBag.Departments as IReadOnlyList<string> ?? [];
+    var facultyOptions = ViewBag.FacultyOptions as IReadOnlyList<string> ?? departments;
+    var q = ViewBag.Query as string ?? string.Empty;
+    var departmentFilter = ViewBag.DepartmentFilter as string ?? string.Empty;
+    var totalCount = ViewBag.TotalCount as int? ?? Model.Count;
+    var departmentCount = ViewBag.DepartmentCount as int? ?? 0;
+    var linkedGmailCount = ViewBag.LinkedGmailCount as int? ?? 0;
+    var verifiedGmailCount = ViewBag.VerifiedGmailCount as int? ?? 0;
+    var pending = ViewBag.PendingCreation as AdminPendingCreationViewModel;
+    var otpError = ViewBag.OtpError as string;
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Tổ chức đào tạo</p>
+        <h1>Giảng viên</h1>
+        <p class="page-head__lead">Hiển thị @Model.Count / @totalCount giảng viên trên @departmentCount khoa/ngành. Admin tạo tài khoản giảng viên mới yêu cầu xác thực OTP qua Gmail.</p>
+    </div>
+    <div class="btn-row">
+        <a class="btn btn--secondary" asp-controller="Faculties" asp-action="Index">Khoa &amp; Ngành</a>
+        <a class="btn btn--secondary" asp-controller="Classes" asp-action="Index">Quản lý lớp</a>
+    </div>
+</div>
+
+<div class="stats stats--4">
+    <div class="card m-nolift">
+        <span class="stat__label">Tổng giảng viên</span>
+        <span class="stat__value">@totalCount</span>
+        <span class="stat__foot muted">Đội ngũ giảng dạy</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Khoa / Ngành</span>
+        <span class="stat__value">@departmentCount</span>
+        <span class="stat__foot muted">Đơn vị chuyên môn</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Đã liên kết Gmail</span>
+        <span class="stat__value">@linkedGmailCount</span>
+        <span class="stat__foot muted">Hỗ trợ thông báo &amp; MK</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Gmail đã xác thực</span>
+        <span class="stat__value">@verifiedGmailCount</span>
+        <span class="stat__foot muted">Đã xác nhận OTP</span>
+    </div>
+</div>
+
+@if (canManage && pending is not null)
+{
+    <section class="card m-nolift" id="otp-verify-card" style="border: 2px solid var(--accent); margin-bottom: var(--s-5);" aria-labelledby="otp-verify-gv-h">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Bước 2 / 2 · Xác thực OTP Gmail</span>
+                <h2 id="otp-verify-gv-h">Nhập mã OTP để hoàn tất tạo Giảng viên</h2>
+            </div>
+            <span class="badge badge--warning">Chờ nhập mã OTP (10 phút)</span>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(pending.NoticeMessage))
+        {
+            <div class="status-banner status-banner--ok" style="margin-bottom: var(--s-4)">
+                <span>@pending.NoticeMessage</span>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(otpError))
+        {
+            <div class="alert alert--error" role="alert" style="margin-bottom: var(--s-4)">@otpError</div>
+        }
+
+        <div class="summary-strip" style="margin-bottom: var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-4); padding: var(--s-3) var(--s-4); background: var(--surface-alt); border-radius: var(--r-md);">
+            <span><strong>Giảng viên:</strong> @pending.FullName</span>
+            <span><strong>@pending.DetailSummary</strong></span>
+            <span><strong>Gmail nhận OTP:</strong> <span class="code">@pending.Email</span></span>
+        </div>
+
+        <form asp-action="ConfirmCreate" method="post" class="form form--3" style="align-items: end">
+            <input type="hidden" name="PendingToken" value="@pending.PendingToken" />
+            <input type="hidden" name="Role" value="@pending.Role" />
+            <input type="hidden" name="ProfileCode" value="@pending.ProfileCode" />
+            <input type="hidden" name="FullName" value="@pending.FullName" />
+            <input type="hidden" name="Email" value="@pending.Email" />
+            <input type="hidden" name="MaskedGmail" value="@pending.MaskedGmail" />
+            <input type="hidden" name="DetailSummary" value="@pending.DetailSummary" />
+            <input type="hidden" name="NoticeMessage" value="@pending.NoticeMessage" />
+
+            <div class="field">
+                <label for="otpCode">Mã xác thực OTP (6 chữ số từ Gmail)</label>
+                <input id="otpCode" name="otpCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập 6 chữ số" autocomplete="one-time-code" required autofocus style="letter-spacing: 0.25em; font-weight: 700; font-size: 18px;" />
+            </div>
+            <div class="btn-row" style="grid-column: span 2;">
+                <button class="btn btn--primary" type="submit">Xác thực OTP &amp; Hoàn tất tạo giảng viên</button>
+                <a class="btn btn--secondary" asp-action="Index">Hủy &amp; nhập lại</a>
+            </div>
+        </form>
+    </section>
+}
+
+@if (canManage)
+{
+    <details class="card m-nolift" open="@(!ViewData.ModelState.IsValid && pending is null)">
+        <summary style="cursor:pointer"><strong>+ Thêm giảng viên &amp; đăng ký tài khoản (xác thực OTP Gmail)</strong></summary>
+        <p class="t-small muted" style="margin-top: var(--s-3)">
+            Hệ thống sẽ gửi mã OTP 6 chữ số tới địa chỉ Gmail bên dưới. Hồ sơ và tài khoản giảng viên chỉ được lưu sau khi nhập đúng mã OTP.
+        </p>
+        <form asp-action="Create" method="post" class="form form--3" style="margin-top: var(--s-4)">
+            <div asp-validation-summary="All" class="field__summary field__error"></div>
+            <div class="field"><label for="InstructorCode">Mã giảng viên (tùy chọn)</label><input id="InstructorCode" name="InstructorCode" value="@ViewData.ModelState["InstructorCode"]?.AttemptedValue" placeholder="VD: GV19" maxlength="20" /></div>
+            <div class="field"><label for="FullName">Họ và tên</label><input id="FullName" name="FullName" value="@ViewData.ModelState["FullName"]?.AttemptedValue" placeholder="ThS. Nguyễn Văn Bình" required maxlength="120" autocomplete="off" /></div>
+            <div class="field"><label for="Email">Gmail đăng nhập &amp; nhận OTP (@@gmail.com)</label><input id="Email" name="Email" type="email" value="@ViewData.ModelState["Email"]?.AttemptedValue" placeholder="nguyenvanbinh.gv@gmail.com" required maxlength="160" autocomplete="off" data-gmail-live /><span class="field-hint" data-gmail-feedback></span></div>
+            <div class="field">
+                <label for="Department">Khoa / Ngành</label>
+                <input id="Department" name="Department" list="facultyList" value="@ViewData.ModelState["Department"]?.AttemptedValue" placeholder="Chọn hoặc nhập tên khoa" required maxlength="100" />
+                <datalist id="facultyList">
+                    @foreach (var fac in facultyOptions)
+                    {
+                        <option value="@fac"></option>
+                    }
+                </datalist>
+            </div>
+            <div class="field"><label for="InitialPassword">Mật khẩu ban đầu (từ 6 ký tự)</label><input id="InitialPassword" name="initialPassword" type="password" minlength="6" maxlength="128" required autocomplete="new-password" /></div>
+            <div class="btn-row"><button class="btn btn--primary" type="submit">Gửi mã OTP xác thực Gmail</button></div>
+        </form>
+    </details>
+}
+
+<section class="card m-nolift" aria-labelledby="list-h">
+    <div class="card__head">
+        <div>
+            <span class="t-label">Danh bạ giảng viên theo khoa &amp; lớp</span>
+            <h2 id="list-h">Danh sách giảng viên (@Model.Count)</h2>
+        </div>
+    </div>
+
+    <form method="get" class="filter-bar">
+        <div class="field">
+            <label for="q">Tìm kiếm</label>
+            <input id="q" name="q" type="search" value="@q" placeholder="Tên, mã GV, lớp dạy, email, Gmail, khoa..." />
+        </div>
+        <div class="field" style="min-width: 220px">
+            <label for="department">Khoa / Ngành</label>
+            <select id="department" name="department">
+                <option value="">Tất cả khoa / ngành</option>
+                @foreach (var dept in departments)
+                {
+                    <option value="@dept" selected="@(string.Equals(departmentFilter, dept, StringComparison.OrdinalIgnoreCase))">@dept</option>
+                }
+            </select>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn--primary btn--sm" type="submit">Lọc</button>
+            @if (!string.IsNullOrWhiteSpace(q) || !string.IsNullOrWhiteSpace(departmentFilter))
+            {
+                <a class="btn btn--secondary btn--sm" asp-action="Index">Đặt lại</a>
+            }
+        </div>
+    </form>
+
+    @if (Model.Count == 0)
+    {
+        <p class="empty">Không tìm thấy giảng viên nào khớp bộ lọc.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Giảng viên</th>
+                        <th scope="col">Mã GV</th>
+                        <th scope="col">Khoa / Ngành</th>
+                        <th scope="col">Môn &amp; Lớp đang dạy</th>
+                        <th scope="col" class="num">Học sinh</th>
+                        <th scope="col">Gmail liên kết</th>
+                        @if (canManage) { <th scope="col"><span class="sr-only">Thao tác</span></th> }
+                    </tr>
+                </thead>
+                <tbody data-expand-list="10" data-expand-step="15" data-expand-unit="giảng viên">
+                @foreach (var i in Model)
+                {
+                    var hasGmail = i.UserId.HasValue && userGmails.TryGetValue(i.UserId.Value, out var gmailInfo) && !string.IsNullOrWhiteSpace(gmailInfo.LinkedGmail);
+                    var linkedGmail = hasGmail ? userGmails[i.UserId!.Value].LinkedGmail : null;
+                    var isVerified = hasGmail && userGmails[i.UserId!.Value].GmailVerifiedAtUtc.HasValue;
+                    instructorMeta.TryGetValue(i.Id, out var meta);
+                    <tr>
+                        <td><span class="who"><span class="who__avatar" aria-hidden="true">@i.FullName[..1]</span><span><span class="who__name">@i.FullName</span><span class="who__sub">@i.Email</span></span></span></td>
+                        <td><span class="code">@(string.IsNullOrWhiteSpace(i.InstructorCode) ? "—" : i.InstructorCode)</span></td>
+                        <td>
+                            @if (meta?.FacultyId is { } fid)
+                            {
+                                <a class="badge badge--muted" asp-controller="Faculties" asp-action="Index" asp-fragment="khoa-@fid">@i.Department</a>
+                            }
+                            else
+                            {
+                                <span>@i.Department</span>
+                            }
+                        </td>
+                        <td>
+                            @if (meta is not null && meta.ClassCount > 0)
+                            {
+                                <a class="link" asp-controller="Classes" asp-action="Index" asp-route-instructor="@i.Id">
+                                    <strong>@meta.CourseCount môn · @meta.ClassCount lớp</strong>
+                                </a>
+                                <span class="who__sub">@string.Join(", ", meta.ClassCodes)</span>
+                            }
+                            else
+                            {
+                                <span class="muted">Chưa phân lớp</span>
+                            }
+                        </td>
+                        <td class="num"><strong>@(meta?.StudentCount ?? 0) SV</strong></td>
+                        <td>
+                            @if (hasGmail)
+                            {
+                                <span class="who__sub" style="color: var(--ink)">@linkedGmail</span>
+                                <span class="badge @(isVerified ? "badge--success" : "badge--warning")">@(isVerified ? "Đã xác thực" : "Chờ xác thực")</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--muted">Chưa liên kết</span>
+                            }
+                        </td>
+                        @if (canManage)
+                        {
+                            <td>
+                                <div class="row-actions">
+                                    @if (hasGmail && !isVerified)
+                                    {
+                                        <form asp-action="SendGmailVerification" asp-route-id="@i.Id" method="post" data-confirm="Gửi email xác thực 1 chạm tới @linkedGmail?"><button class="btn btn--secondary btn--sm" type="submit" title="Gửi link xác thực 1 chạm tới Gmail">Xác thực Gmail</button></form>
+                                    }
+                                    <a class="btn btn--secondary btn--sm" asp-action="Edit" asp-route-id="@i.Id">Sửa</a>
+                                    <form asp-action="Delete" asp-route-id="@i.Id" method="post" data-confirm="Xóa giảng viên @i.FullName?"><button class="btn btn--secondary btn--sm is-danger" type="submit">Xóa</button></form>
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

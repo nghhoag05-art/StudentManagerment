@@ -1,0 +1,161 @@
+@model CheckGmailForm
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    Layout = isAuthenticated ? "_Layout" : "_PublicLayout";
+    ViewData["Title"] = "Kiểm tra thông tin Gmail";
+    var result = ViewBag.CheckResult as GmailCheckResult;
+    var isSmtpLive = ViewBag.IsGmailSmtpLive as bool? ?? false;
+}
+
+@if (isAuthenticated)
+{
+    <div class="page-head">
+        <div>
+            <p class="page-head__label">Xác minh tài khoản</p>
+            <h1>Kiểm tra thông tin Gmail</h1>
+            <p class="page-head__lead">Kiểm tra tính chính xác của địa chỉ Gmail theo quy tắc Google, máy chủ Gmail và đối chiếu liên kết tài khoản Campus.</p>
+        </div>
+        <div class="btn-row">
+            <a class="btn btn--secondary" asp-controller="Account" asp-action="Profile">Hồ sơ & liên kết Gmail</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="auth-heading">
+        <h1 id="check-title">Kiểm tra thông tin Gmail</h1>
+        <p>Xác minh định dạng Gmail chuẩn Google, kiểm tra xem Gmail có khớp với tài khoản Campus và đủ điều kiện khôi phục mật khẩu hay không.</p>
+    </div>
+}
+
+<section class="@(isAuthenticated ? "card m-nolift" : "")" aria-label="Biểu mẫu kiểm tra Gmail">
+    <form asp-action="CheckGmail" method="post" class="form @(isAuthenticated ? "form--3" : "auth-form")">
+        <div asp-validation-summary="ModelOnly" class="field__summary field__error" role="alert"></div>
+        <div class="field">
+            <label asp-for="Gmail">Địa chỉ Gmail cần kiểm tra</label>
+            <input asp-for="Gmail" type="text" inputmode="email" placeholder="VD: nguyenminhquan2601@gmail.com" data-gmail-live required />
+            <span class="field-hint" data-gmail-feedback></span>
+            <span asp-validation-for="Gmail" class="field__error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="AccountEmail">Email tài khoản Campus cần đối chiếu (tùy chọn)</label>
+            <input asp-for="AccountEmail" type="email" inputmode="email" placeholder="VD: quan.nm2601@campus.edu.vn" />
+        </div>
+        <label class="check" style="margin-top: var(--s-1)">
+            <input asp-for="CheckMailServer" type="checkbox" />
+            <span>Kiểm tra kết nối DNS tới máy chủ Google Mail (smtp.gmail.com)</span>
+        </label>
+        <div class="btn-row">
+            <button class="btn btn--primary" type="submit">Kiểm tra ngay</button>
+        </div>
+    </form>
+</section>
+
+@if (result is not null)
+{
+    var isAllGood = result.IsFormatValid && result.AccountFound && (result.PairMatchesAccount ?? true) && result.CanRecoverPassword;
+    <section class="card m-nolift check-result @(isAllGood ? "check-result--ok" : result.IsFormatValid ? "check-result--warn" : "check-result--err")" style="margin-top: var(--s-5)" aria-live="polite">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Kết quả kiểm tra Gmail</span>
+                <h2>@(isAllGood ? "Thông tin Gmail chính xác" : result.IsFormatValid ? "Định dạng Gmail hợp lệ — cần lưu ý" : "Địa chỉ Gmail chưa chính xác")</h2>
+            </div>
+            <span class="badge @(isAllGood ? "badge--success" : result.IsFormatValid ? "badge--warning" : "badge--error")">
+                @(isAllGood ? "Chính xác" : result.IsFormatValid ? "Cần kiểm tra thêm" : "Không hợp lệ")
+            </span>
+        </div>
+        <p style="margin-bottom: var(--s-4)">@result.SummaryMessage</p>
+        <ul class="rows">
+            <li>
+                <span class="rows__name">Định dạng Gmail (chuẩn Google)</span>
+                <span class="rows__value">
+                    <span class="badge @(result.IsFormatValid ? "badge--success" : "badge--error")">@(result.IsFormatValid ? "Hợp lệ" : "Không hợp lệ")</span>
+                    <div class="t-small muted">@result.FormatMessage</div>
+                </span>
+            </li>
+            @if (result.MailServerReachable.HasValue)
+            {
+                <li>
+                    <span class="rows__name">Máy chủ Gmail (DNS)</span>
+                    <span class="rows__value">
+                        <span class="badge @(result.MailServerReachable.Value ? "badge--success" : "badge--warning")">@(result.MailServerReachable.Value ? "Sẵn sàng" : "Chưa kết nối được")</span>
+                        <div class="t-small muted">@result.MailServerMessage</div>
+                    </span>
+                </li>
+            }
+            <li>
+                <span class="rows__name">Trạng thái trong hệ thống Campus</span>
+                <span class="rows__value">
+                    @if (result.AccountFound)
+                    {
+                        <span class="badge badge--accent">Đã tìm thấy (@result.MatchedRole)</span>
+                        <div class="t-small muted">Tài khoản: @result.MaskedAccountEmail · Gmail liên kết: @(result.MaskedLinkedGmail ?? "Chưa có")</div>
+                    }
+                    else
+                    {
+                        <span class="badge badge--muted">Chưa có tài khoản khớp</span>
+                    }
+                </span>
+            </li>
+            @if (result.PairMatchesAccount.HasValue)
+            {
+                <li>
+                    <span class="rows__name">Đối chiếu tài khoản &amp; Gmail</span>
+                    <span class="rows__value">
+                        <span class="badge @(result.PairMatchesAccount.Value ? "badge--success" : "badge--error")">
+                            @(result.PairMatchesAccount.Value ? "Trùng khớp chính xác" : "Không khớp")
+                        </span>
+                    </span>
+                </li>
+            }
+            <li>
+                <span class="rows__name">Xác thực OTP sở hữu Gmail</span>
+                <span class="rows__value">
+                    <span class="badge @(result.IsGmailVerified ? "badge--success" : "badge--warning")">
+                        @(result.IsGmailVerified ? $"Đã xác thực ({result.GmailVerifiedAtUtc?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")})" : "Chưa xác thực OTP")
+                    </span>
+                </span>
+            </li>
+            <li>
+                <span class="rows__name">Khả năng khôi phục mật khẩu</span>
+                <span class="rows__value">
+                    <span class="badge @(result.CanRecoverPassword ? "badge--success" : "badge--error")">
+                        @(result.CanRecoverPassword ? "Sẵn sàng nhận mã OTP" : "Chưa thể khôi phục qua Gmail")
+                    </span>
+                </span>
+            </li>
+        </ul>
+
+        @if (result.IsFormatValid)
+        {
+            <div class="btn-row" style="margin-top: var(--s-4); flex-wrap: wrap;">
+                <form asp-action="SendLiveGmailProbe" method="post" style="margin:0">
+                    <input type="hidden" name="gmail" value="@result.NormalizedGmail" />
+                    <input type="hidden" name="accountEmail" value="@result.AccountEmailInput" />
+                    <button class="btn btn--primary" type="submit">
+                        @(result.AccountFound && !result.IsGmailVerified
+                            ? "Gửi email xác thực 1 chạm tới Gmail này"
+                            : isSmtpLive
+                                ? "Gửi email xác nhận thực tế tới Gmail này"
+                                : "Thử gửi email xác nhận (Dev Preview)")
+                    </button>
+                </form>
+                @if (!isAuthenticated && result.CanRecoverPassword)
+                {
+                    <a class="btn btn--secondary" asp-controller="Account" asp-action="ForgotPassword" asp-route-email="@(result.AccountEmailInput ?? result.NormalizedGmail)">
+                        Khôi phục mật khẩu với Gmail này
+                    </a>
+                }
+            </div>
+        }
+    </section>
+}
+
+@if (!isAuthenticated)
+{
+    <div class="auth-links">
+        <a class="link" asp-controller="Account" asp-action="Login">Quay lại đăng nhập</a>
+        <span aria-hidden="true">·</span>
+        <a class="link" asp-controller="Account" asp-action="ForgotPassword">Quên mật khẩu?</a>
+    </div>
+}

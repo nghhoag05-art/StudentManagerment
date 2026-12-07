@@ -1,0 +1,42 @@
+@model RoleForm
+@{
+    ViewData["Title"] = "Sửa vai trò";
+    var isAdmin = Model.IsSystemRole && Model.Name.Equals(UserRoles.Admin, StringComparison.OrdinalIgnoreCase);
+    var isStudent = Model.IsSystemRole && Model.Name.Equals(UserRoles.Student, StringComparison.OrdinalIgnoreCase);
+    var lockManagementRights = isAdmin || isStudent;
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Vai trò</p>
+        <h1>Sửa vai trò @Model.Name</h1>
+        <p class="page-head__lead">@(isAdmin ? "Admin luôn có toàn quyền." : isStudent ? "Quyền Student áp dụng cho dữ liệu cá nhân, gồm khóa học đã ghi danh và điểm danh của mình." : "Quyền mới áp dụng ở yêu cầu kế tiếp của các tài khoản mang vai trò này.")</p>
+    </div>
+</div>
+<section class="card m-nolift" aria-label="Biểu mẫu sửa vai trò">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="form">
+        <input asp-for="Id" type="hidden" />
+        <input asp-for="IsSystemRole" type="hidden" />
+        <div asp-validation-summary="All" class="field__summary field__error"></div>
+        <div class="field">
+            <label asp-for="Name">Tên vai trò</label>
+            @if (Model.IsSystemRole) { <input asp-for="Name" readonly /> } else { <input asp-for="Name" /> }
+            <span asp-validation-for="Name" class="field__error"></span>
+        </div>
+        <div class="field"><label asp-for="Description">Mô tả</label><input asp-for="Description" /><span asp-validation-for="Description" class="field__error"></span></div>
+        <fieldset class="check-grid" style="border:0;margin:0;padding:0">
+            <legend class="field" style="margin-bottom: var(--s-2)">Quyền được bật</legend>
+            <label class="check"><input asp-for="CanViewStudents" disabled="@lockManagementRights" /> Xem sinh viên</label>
+            <label class="check"><input asp-for="CanManageStudents" disabled="@lockManagementRights" /> Thêm và sửa sinh viên</label>
+            <label class="check"><input asp-for="CanDeleteStudents" disabled="@lockManagementRights" /> Xóa sinh viên</label>
+            <label class="check"><input asp-for="CanViewCourses" disabled="@isAdmin" /> @(isStudent ? "Xem khóa học đã ghi danh" : "Xem khóa học")</label>
+            <label class="check"><input asp-for="CanManageCourses" disabled="@lockManagementRights" /> Quản lý khóa học</label>
+            <label class="check"><input asp-for="CanViewInstructors" disabled="@lockManagementRights" /> Xem giảng viên</label>
+            <label class="check"><input asp-for="CanManageInstructors" disabled="@lockManagementRights" /> Quản lý giảng viên</label>
+            <label class="check"><input asp-for="CanManageEnrollments" disabled="@lockManagementRights" /> Quản lý ghi danh</label>
+            <label class="check"><input asp-for="CanViewAttendance" disabled="@isAdmin" /> @(isStudent ? "Xem điểm danh của mình" : "Xem điểm danh")</label>
+            <label class="check"><input asp-for="CanManageAttendance" disabled="@lockManagementRights" /> Điểm danh lớp học</label>
+            <label class="check"><input asp-for="CanManageUsersAndRoles" disabled="@lockManagementRights" /> Quản lý tài khoản và vai trò</label>
+        </fieldset>
+        <div class="btn-row"><button class="btn btn--primary" type="submit">Lưu vai trò</button><a class="btn btn--secondary" asp-action="Index">Quay lại danh sách</a></div>
+    </form>
+</section>

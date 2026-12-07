@@ -1,0 +1,33 @@
+@{
+    ViewData["Title"] = "Đổi mật khẩu";
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Bảo mật tài khoản</p>
+        <h1>Đổi mật khẩu</h1>
+        <p class="page-head__lead">Tài khoản mới được cấp cần đổi mật khẩu ban đầu trước khi sử dụng cổng học vụ. Nếu quên mật khẩu, bạn có thể khôi phục bằng Gmail đã liên kết.</p>
+    </div>
+</div>
+
+<section class="card m-nolift" aria-label="Biểu mẫu đổi mật khẩu">
+    <form asp-action="Change" method="post" class="form">
+        <div asp-validation-summary="All" class="field__summary field__error" role="alert"></div>
+        <div class="field">
+            <label for="currentPassword">Mật khẩu hiện tại</label>
+            <input id="currentPassword" type="password" name="currentPassword" required autocomplete="current-password" />
+        </div>
+        <div class="field">
+            <label for="newPassword">Mật khẩu mới (6–128 ký tự)</label>
+            <input id="newPassword" type="password" name="newPassword" minlength="6" maxlength="128" required autocomplete="new-password" />
+        </div>
+        <div class="field">
+            <label for="confirmPassword">Xác nhận mật khẩu mới</label>
+            <input id="confirmPassword" type="password" name="confirmPassword" minlength="6" maxlength="128" required autocomplete="new-password" />
+        </div>
+        <div class="btn-row">
+            <button class="btn btn--primary" type="submit">Lưu và đăng nhập lại</button>
+            <a class="btn btn--secondary" asp-controller="Account" asp-action="Profile">Hồ sơ &amp; liên kết Gmail</a>
+            <a class="btn btn--secondary" asp-controller="Academic" asp-action="Index">Quay lại</a>
+        </div>
+    </form>
+</section>

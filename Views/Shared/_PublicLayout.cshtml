@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi" data-type="software" data-radius="soft" data-buttons="tonal">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] · Campus</title>
+    <partial name="_KitHead" />
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+</head>
+<body class="public">
+    <header class="public-header">
+        <a class="skip-link" href="#noi-dung">Bỏ qua tới nội dung</a>
+        <a class="public-brand" asp-controller="Account" asp-action="Login">
+            <span class="mark" data-mark="stack" aria-hidden="true"></span>
+            Campus
+        </a>
+    </header>
+    <main class="public-main" id="noi-dung">
+        <div class="auth-shell">
+            <aside class="auth-context ground-inverse" aria-label="Giới thiệu">
+                <div class="auth-context__copy">
+                    <p class="auth-context__title">Cổng học vụ Campus</p>
+                    <p class="auth-context__detail">Quản lý sinh viên, giảng viên, lịch học, điểm danh, điểm số và khôi phục tài khoản an toàn qua liên kết Gmail.</p>
+                </div>
+            </aside>
+            <div class="auth-content">
+                <partial name="_Notices" />
+                @RenderBody()
+            </div>
+        </div>
+    </main>
+    <script type="module" src="~/js/app.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,54 @@
+@model LoginForm
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<section aria-labelledby="login-title">
+    <div class="auth-heading">
+        <h1 id="login-title">Đăng nhập</h1>
+        <p>Đăng nhập bằng Gmail và mật khẩu tài khoản Campus của bạn.</p>
+    </div>
+    <form asp-action="Login" method="post" class="form auth-form" id="loginForm">
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+        <div asp-validation-summary="ModelOnly" class="field__summary field__error" role="alert"></div>
+        <div class="field">
+            <label asp-for="Email">Email đăng nhập</label>
+            <input asp-for="Email" type="email" autocomplete="email" inputmode="email" aria-describedby="login-email-error" placeholder="nhapgmailcuaban@gmail.com" required />
+            <span asp-validation-for="Email" id="login-email-error" class="field__error"></span>
+        </div>
+        <div class="field">
+            <div class="field-head-row">
+                <label asp-for="Password">Mật khẩu</label>
+                <a class="link t-small" asp-controller="Account" asp-action="ForgotPassword">Quên mật khẩu?</a>
+            </div>
+            <div class="password-wrap">
+                <input asp-for="Password" type="password" autocomplete="current-password" aria-describedby="login-password-error" required />
+                <button class="password-toggle" type="button" data-toggle-password="Password" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+            </div>
+            <span asp-validation-for="Password" id="login-password-error" class="field__error"></span>
+        </div>
+        <button class="btn btn--primary" type="submit">Đăng nhập</button>
+    </form>
+
+    <div class="auth-links">
+        <a class="link" asp-controller="Account" asp-action="ResetPassword">Đã có mã OTP khôi phục?</a>
+    </div>
+    <p class="t-small muted" style="margin-top: var(--s-3); text-align: center;">
+        Tài khoản Sinh viên và Giảng viên do Phòng đào tạo (Admin) đăng ký và xác thực OTP qua Gmail.
+    </p>
+</section>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-toggle-password]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const input = document.getElementById(btn.dataset.togglePassword);
+                if (!input) return;
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.textContent = show ? 'Ẩn' : 'Hiện';
+            });
+        });
+    </script>
+}

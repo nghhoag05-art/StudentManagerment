@@ -1,0 +1,186 @@
+@model IReadOnlyList<Course>
+@inject IPermissionChecker Permissions
+@{
+    var isStudent = User.IsInRole(UserRoles.Student);
+    var isInstructor = User.IsInRole(UserRoles.Instructor);
+    ViewData["Title"] = isStudent ? "Môn học của tôi" : isInstructor ? "Môn đang dạy" : "Môn học";
+    var canManage = await Permissions.HasPermissionAsync(User, AppPolicies.ManageCourses);
+    var q = ViewBag.Query as string ?? string.Empty;
+    var facultyFilter = ViewBag.FacultyFilter as int?;
+    var faculties = ViewBag.Faculties as IReadOnlyList<StudyProgram> ?? [];
+    var courseMeta = ViewBag.CourseMeta as Dictionary<int, CourseHierarchyMeta> ?? new();
+    var totalCount = ViewBag.TotalCount as int? ?? Model.Count;
+    var totalCredits = ViewBag.TotalCredits as int? ?? Model.Sum(c => c.Credits);
+    var totalClassesCount = ViewBag.TotalClassesCount as int? ?? 0;
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Tổ chức đào tạo</p>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-head__lead">@(isStudent ? $"Bạn đã được ghi danh vào {totalCount} môn học ({totalCredits} tín chỉ)." : isInstructor ? $"Bạn đang phụ trách {totalCount} môn học ({totalCredits} tín chỉ)." : $"{totalCount} môn học · tổng {totalCredits} tín chỉ · {totalClassesCount} lớp đang mở trên {faculties.Count} khoa/ngành.")</p>
+    </div>
+    <div class="btn-row">
+        <a class="btn btn--secondary" asp-controller="Faculties" asp-action="Index">Khoa &amp; Ngành</a>
+        <a class="btn btn--secondary" asp-controller="Classes" asp-action="Index">Quản lý lớp</a>
+    </div>
+</div>
+
+@if (!isStudent)
+{
+    <div class="stats stats--4">
+        <div class="card m-nolift">
+            <span class="stat__label">Tổng số môn học</span>
+            <span class="stat__value">@totalCount</span>
+            <span class="stat__foot muted">Tổng @totalCredits tín chỉ</span>
+        </div>
+        <div class="card m-nolift">
+            <span class="stat__label">Khoa / Ngành</span>
+            <span class="stat__value">@faculties.Count</span>
+            <span class="stat__foot muted">Đơn vị quản lý chuyên môn</span>
+        </div>
+        <div class="card m-nolift">
+            <span class="stat__label">Tổng số lớp</span>
+            <span class="stat__value">@totalClassesCount</span>
+            <span class="stat__foot muted">Lớp đã mở theo các môn</span>
+        </div>
+        <div class="card m-nolift">
+            <span class="stat__label">Hiển thị theo lọc</span>
+            <span class="stat__value">@Model.Count</span>
+            <span class="stat__foot muted">Môn học khớp điều kiện</span>
+        </div>
+    </div>
+}
+
+@if (canManage)
+{
+    <details class="card m-nolift" open="@(!ViewData.ModelState.IsValid)">
+        <summary style="cursor:pointer"><strong>+ Thêm môn học mới</strong></summary>
+        <form asp-action="Create" method="post" class="form form--3" style="margin-top: var(--s-4)">
+            <div asp-validation-summary="All" class="field__summary field__error"></div>
+            <div class="field"><label for="CourseCode">Mã môn học</label><input id="CourseCode" name="CourseCode" value="@ViewData.ModelState["CourseCode"]?.AttemptedValue" placeholder="VD: CS305" required maxlength="20" /></div>
+            <div class="field"><label for="Name">Tên môn học</label><input id="Name" name="Name" value="@ViewData.ModelState["Name"]?.AttemptedValue" required maxlength="120" /></div>
+            <div class="field">
+                <label for="facultyId">Khoa / Ngành phụ trách</label>
+                <select id="facultyId" name="facultyId">
+                    <option value="">Chưa gắn khoa</option>
+                    @foreach (var f in faculties)
+                    {
+                        <option value="@f.Id">@f.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field"><label for="Credits">Số tín chỉ</label><input id="Credits" name="Credits" type="number" inputmode="numeric" min="1" max="12" value="@(ViewData.ModelState["Credits"]?.AttemptedValue ?? "3")" required /></div>
+            <div class="field"><label for="semesterNo">Học kỳ chuẩn</label><input id="semesterNo" name="semesterNo" type="number" min="1" max="12" value="1" /></div>
+            <div class="field"><label for="Description">Mô tả môn học</label><input id="Description" name="Description" value="@ViewData.ModelState["Description"]?.AttemptedValue" maxlength="500" placeholder="Tóm tắt nội dung môn học" /></div>
+            <div class="btn-row"><button class="btn btn--primary" type="submit">Lưu môn học</button></div>
+        </form>
+    </details>
+}
+
+<section class="card m-nolift" aria-labelledby="list-h">
+    <div class="card__head"><h2 id="list-h">@(isStudent ? "Môn học đã ghi danh" : $"Danh sách môn học ({Model.Count})")</h2></div>
+
+    <form method="get" class="filter-bar">
+        <div class="field">
+            <label for="q">Tìm môn học</label>
+            <input id="q" name="q" type="search" value="@q" placeholder="Mã môn, tên môn, khoa hoặc mô tả..." />
+        </div>
+        @if (faculties.Count > 0)
+        {
+            <div class="field" style="min-width: 210px">
+                <label for="faculty">Khoa / Ngành</label>
+                <select id="faculty" name="faculty">
+                    <option value="">Tất cả khoa / ngành</option>
+                    @foreach (var f in faculties)
+                    {
+                        <option value="@f.Id" selected="@(facultyFilter == f.Id)">@f.Name</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="btn-row">
+            <button class="btn btn--primary btn--sm" type="submit">Lọc</button>
+            @if (!string.IsNullOrWhiteSpace(q) || facultyFilter.HasValue)
+            {
+                <a class="btn btn--secondary btn--sm" asp-action="Index">Đặt lại</a>
+            }
+        </div>
+    </form>
+
+    @if (Model.Count == 0)
+    {
+        <p class="empty">@(isStudent ? "Chưa được xếp lớp" : isInstructor ? "Bạn chưa được phân công lớp nào." : "Không tìm thấy môn học nào.")</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Mã</th>
+                        <th scope="col">Tên môn học</th>
+                        <th scope="col">Khoa / Ngành</th>
+                        <th scope="col" class="num">TC</th>
+                        <th scope="col">Số lớp &amp; Giảng viên</th>
+                        <th scope="col" class="num">Học sinh</th>
+                        <th scope="col"><span class="sr-only">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody data-expand-list="10" data-expand-step="10" data-expand-unit="môn học">
+                @foreach (var c in Model)
+                {
+                    courseMeta.TryGetValue(c.Id, out var meta);
+                    <tr>
+                        <td><span class="code">@c.CourseCode</span></td>
+                        <td class="who__name">
+                            @c.Name
+                            @if (!string.IsNullOrWhiteSpace(c.Description))
+                            {
+                                <span class="who__sub">@c.Description</span>
+                            }
+                        </td>
+                        <td>
+                            @if (meta?.FacultyId is { } fid)
+                            {
+                                <a class="badge badge--muted" asp-controller="Faculties" asp-action="Index" asp-fragment="khoa-@fid">@meta.FacultyName</a>
+                            }
+                            else
+                            {
+                                <span class="badge badge--warning">Chưa phân khoa</span>
+                            }
+                        </td>
+                        <td class="num">@c.Credits</td>
+                        <td>
+                            @if (meta is not null && meta.ClassCount > 0)
+                            {
+                                <a class="link" asp-controller="Classes" asp-action="Index" asp-route-course="@c.Id">
+                                    <strong>@meta.ClassCount lớp:</strong> @string.Join(", ", meta.ClassCodes)
+                                </a>
+                                @if (meta.InstructorNames.Count > 0)
+                                {
+                                    <span class="who__sub">GV: @string.Join(", ", meta.InstructorNames)</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="muted">0 lớp</span>
+                            }
+                        </td>
+                        <td class="num"><strong>@(meta?.StudentCount ?? 0) SV</strong></td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="btn btn--secondary btn--sm" asp-controller="Classes" asp-action="Index" asp-route-course="@c.Id">Xem lớp</a>
+                                @if (canManage)
+                                {
+                                    <a class="btn btn--secondary btn--sm" asp-action="Edit" asp-route-id="@c.Id">Sửa</a>
+                                    <form asp-action="Delete" asp-route-id="@c.Id" method="post" data-confirm="Xóa môn học @c.CourseCode?"><button class="btn btn--secondary btn--sm is-danger" type="submit">Xóa</button></form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

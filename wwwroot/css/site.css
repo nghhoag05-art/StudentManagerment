@@ -1,0 +1,103 @@
+:root {
+  --p-bg: #f4f7f6;
+  --p-surface: #eaf0ee;
+  --p-ink: #172520;
+  --p-muted: #50645d;
+  --p-accent: #216d57;
+  --p-accent-ink: #fff;
+  --p-action: #216d57;
+  --p-action-ink: #fff;
+  --p-inv-bg: #102e26;
+  --p-inv-surface: #20463b;
+  --p-inv-ink: #f4faf7;
+  --p-inv-muted: #bacfc7;
+  --p-inv-accent: #8fddbf;
+  --p-inv-accent-ink: #102e26;
+  --p-inv-action: #8fddbf;
+  --p-inv-action-ink: #102e26;
+  --font-display: system-ui, "Segoe UI", sans-serif;
+  --font-text: system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+  --display-weight: 650;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.04em;
+  --error: #962c28;
+}
+
+.field-validation-valid, .validation-summary-valid {
+  display: none;
+}
+
+.field .input-validation-error {
+  border-color: var(--error);
+}
+
+.field__summary {
+  grid-column: 1 / -1;
+  padding: var(--s-3);
+  border: 1px solid #efcbca;
+  border-radius: var(--r-sm);
+  background: #fff4f4;
+}
+
+.field__summary::before {
+  content: none;
+}
+
+.field__summary li + li {
+  margin-top: var(--s-1);
+}
+
+.app-notice {
+  padding: var(--s-3) var(--s-4);
+  margin-bottom: var(--s-4);
+  background: #e4f2ec;
+  color: #215c47;
+  border: 1px solid #c7e1d5;
+  border-radius: var(--r-sm);
+}
+
+.app-notice--error {
+  background: #fff4f4;
+  border-color: #efcbca;
+  color: var(--error);
+}
+
+.confirm-dialog {
+  width: min(100% - 2rem, 430px);
+  padding: var(--s-5);
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: 0 20px 56px rgb(16 51 42 / 24%);
+}
+
+.confirm-dialog::backdrop {
+  background: rgb(16 46 38 / 52%);
+}
+
+.confirm-dialog h2 {
+  font-size: var(--t-card);
+}
+
+.confirm-dialog p {
+  margin-top: var(--s-2);
+  color: var(--muted);
+}
+
+.confirm-dialog .btn-row {
+  justify-content: flex-end;
+  margin-top: var(--s-5);
+}
+
+.confirm-dialog .btn--primary {
+  background: #962c28;
+  border-color: #962c28;
+  color: #fff;
+}
+
+.confirm-dialog .btn--primary:hover {
+  background: #79201d;
+  border-color: #79201d;
+}

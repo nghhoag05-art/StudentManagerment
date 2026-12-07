@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="1025" viewBox="0 0 1480 1025">
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; }
+    </style>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <marker id="openArrow" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1.5 1.5 L 10.5 6 L 1.5 10.5" fill="none" stroke="context-stroke" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="realizeArrow" viewBox="0 0 14 14" refX="12.5" refY="7" markerWidth="11" markerHeight="11" orient="auto">
+      <path d="M 1.5 1.5 L 12.5 7 L 1.5 12.5 Z" fill="#FFFFFF" stroke="#047857" stroke-width="1.8" stroke-linejoin="round"/>
+    </marker>
+    <marker id="aggrDiamond" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="13" markerHeight="10" orient="auto">
+      <path d="M 1 6 L 7.5 1.5 L 14 6 L 7.5 10.5 Z" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="1480" height="1025" fill="#FFFFFF"/>
+
+  <text x="740.0" y="34" text-anchor="middle" font-size="23" font-weight="700" fill="#0F172A">The CSV Processing Class Diagram</text>
+  <text x="740.0" y="56" text-anchor="middle" font-size="13" font-weight="500" fill="#475569">Student Information Management System (SIMS) — Large-Dataset Streaming Pipeline &amp; Design Patterns (Factory · Strategy · Adapter · Builder · Validator)</text>
+
+  <g>
+    <rect x="36" y="358" width="1040" height="156" rx="9" fill="#FFFBEB" fill-opacity="0.45" stroke="#D97706" stroke-width="1.6" stroke-dasharray="7 5"/>
+    <path d="M 36 358 V 339 Q 36 334 41 334 H 208 Q 213 334 213 339 V 358 Z" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5"/>
+    <text x="124.5" y="350.5" text-anchor="middle" font-size="11.2" font-weight="700" fill="#92400E">«package» Infrastructure.Csv</text>
+  </g>
+<g>
+  <rect x="36" y="78" width="272" height="140" rx="7" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 43 78 H 301 Q 308 78 308 85 V 122 H 36 V 85 Q 36 78 43 78 Z" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+  <text x="172.0" y="93.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#1D4ED8">«Controller · Presentation»</text>
+  <text x="172.0" y="112.5" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">DataTransferController</text>
+  <text x="47" y="139.0" font-size="11.3" fill="#1E293B">- strategyFactory : ICsvDatasetStrategyFactory</text>
+  <line x1="36" y1="148.0" x2="308" y2="148.0" stroke="#1D4ED8" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="47" y="165.5" font-size="11.3" fill="#0F172A">+ Export(dataset, ct) : Task&lt;IActionResult&gt;</text>
+  <text x="47" y="183.0" font-size="11.3" fill="#0F172A">+ Import(dataset, file, ct) : Task&lt;IActionResult&gt;</text>
+  <text x="47" y="200.5" font-size="11.3" fill="#0F172A">+ Template(dataset) : IActionResult</text>
+</g>
+<g>
+  <rect x="378" y="78" width="270" height="98" rx="7" fill="#FFFFFF" stroke="#047857" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 385 78 H 641 Q 648 78 648 85 V 122 H 378 V 85 Q 378 78 385 78 Z" fill="#ECFDF5" stroke="#047857" stroke-width="1.6"/>
+  <text x="513.0" y="93.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#047857">«interface · Factory»</text>
+  <text x="513.0" y="112.5" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">ICsvDatasetStrategyFactory</text>
+  <line x1="378" y1="127.0" x2="648" y2="127.0" stroke="#047857" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="389" y="144.5" font-size="11.3" fill="#0F172A">+ Resolve(key) : ICsvDatasetStrategy</text>
+  <text x="389" y="162.0" font-size="11.3" fill="#0F172A">+ GetAll() : IReadOnlyList&lt;...&gt;</text>
+</g>
+<g>
+  <rect x="378" y="204" width="270" height="102" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 385 204 H 641 Q 648 204 648 211 V 248 H 378 V 211 Q 378 204 385 204 Z" fill="#FFF7ED" stroke="#B45309" stroke-width="1.6"/>
+  <text x="513.0" y="219.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#B45309">«Factory · Infrastructure»</text>
+  <text x="513.0" y="238.5" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">CsvDatasetStrategyFactory</text>
+  <text x="389" y="265.0" font-size="11.3" fill="#1E293B">- _map : Dictionary&lt;string, Strategy&gt;</text>
+  <line x1="378" y1="274.0" x2="648" y2="274.0" stroke="#B45309" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="389" y="291.5" font-size="11.3" fill="#0F172A">+ Resolve(key) / GetAll()</text>
+</g>
+<g>
+  <rect x="724" y="78" width="352" height="140" rx="7" fill="#FFFFFF" stroke="#047857" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 731 78 H 1069 Q 1076 78 1076 85 V 122 H 724 V 85 Q 724 78 731 78 Z" fill="#ECFDF5" stroke="#047857" stroke-width="1.6"/>
+  <text x="900.0" y="93.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#047857">«interface · Strategy (OCP / LSP)»</text>
+  <text x="900.0" y="112.5" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">ICsvDatasetStrategy</text>
+  <text x="735" y="139.0" font-size="11.3" fill="#1E293B">+ DatasetKey : string · SupportsImport : bool</text>
+  <text x="735" y="156.5" font-size="11.3" fill="#1E293B">+ TemplateHeaders : string[]</text>
+  <line x1="724" y1="165.5" x2="1076" y2="165.5" stroke="#047857" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="735" y="183.0" font-size="11.3" fill="#0F172A">+ ExportToStreamAsync(out, ct) : Task&lt;long&gt;</text>
+  <text x="735" y="200.5" font-size="11.3" fill="#0F172A">+ ImportFromStreamAsync(in, ct) : Task&lt;CsvImportReport&gt;</text>
+</g>
+<g>
+  <rect x="1154" y="78" width="290" height="140" rx="7" fill="#FFFFFF" stroke="#6D28D9" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 1161 78 H 1437 Q 1444 78 1444 85 V 122 H 1154 V 85 Q 1154 78 1161 78 Z" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.6"/>
+  <text x="1299.0" y="93.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#6D28D9">«record · Summary DTO»</text>
+  <text x="1299.0" y="112.5" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">CsvImportReport</text>
+  <text x="1165" y="139.0" font-size="11.3" fill="#1E293B">+ DatasetKey, DisplayName : string</text>
+  <text x="1165" y="156.5" font-size="11.3" fill="#1E293B">+ TotalRowsRead, Inserted, Updated : long</text>
+  <text x="1165" y="174.0" font-size="11.3" fill="#1E293B">+ Skipped, ErrorCount, ElapsedMs : long</text>
+  <text x="1165" y="191.5" font-size="11.3" fill="#1E293B">+ SampleErrors : IReadOnlyList&lt;string&gt;</text>
+</g>
+<g>
+  <rect x="52" y="374" width="326" height="126" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 59 374 H 371 Q 378 374 378 381 V 418 H 52 V 381 Q 52 374 59 374 Z" fill="#FFF7ED" stroke="#B45309" stroke-width="1.6"/>
+  <text x="215.0" y="389.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#B45309">«Strategy · &quot;students&quot;»</text>
+  <text x="215.0" y="408.5" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">StudentCsvDatasetStrategy</text>
+  <text x="63" y="435.0" font-size="11.3" fill="#1E293B">- BatchSize = 500 · SupportsImport = true</text>
+  <line x1="52" y1="444.0" x2="378" y2="444.0" stroke="#B45309" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="63" y="461.5" font-size="11.3" fill="#0F172A">+ ExportToStreamAsync(out, ct) : Task&lt;long&gt;</text>
+  <text x="63" y="479.0" font-size="11.3" fill="#0F172A">+ ImportFromStreamAsync(in, ct) : Task&lt;Report&gt;</text>
+</g>
+<g>
+  <rect x="394" y="374" width="326" height="126" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 401 374 H 713 Q 720 374 720 381 V 418 H 394 V 381 Q 394 374 401 374 Z" fill="#FFF7ED" stroke="#B45309" stroke-width="1.6"/>
+  <text x="557.0" y="389.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#B45309">«Strategy · &quot;courses&quot;»</text>
+  <text x="557.0" y="408.5" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">CourseCsvDatasetStrategy</text>
+  <text x="405" y="435.0" font-size="11.3" fill="#1E293B">- BatchSize = 500 · SupportsImport = true</text>
+  <line x1="394" y1="444.0" x2="720" y2="444.0" stroke="#B45309" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="405" y="461.5" font-size="11.3" fill="#0F172A">+ ExportToStreamAsync(out, ct) : Task&lt;long&gt;</text>
+  <text x="405" y="479.0" font-size="11.3" fill="#0F172A">+ ImportFromStreamAsync(in, ct) : Task&lt;Report&gt;</text>
+</g>
+<g>
+  <rect x="736" y="374" width="324" height="126" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 743 374 H 1053 Q 1060 374 1060 381 V 418 H 736 V 381 Q 736 374 743 374 Z" fill="#FFF7ED" stroke="#B45309" stroke-width="1.6"/>
+  <text x="898.0" y="389.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#B45309">«Strategy · &quot;grades&quot; (Export-Only)»</text>
+  <text x="898.0" y="408.5" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">GradeCsvDatasetStrategy</text>
+  <text x="747" y="435.0" font-size="11.3" fill="#1E293B">+ SupportsImport = false</text>
+  <line x1="736" y1="444.0" x2="1060" y2="444.0" stroke="#B45309" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="747" y="461.5" font-size="11.3" fill="#0F172A">+ ExportToStreamAsync(out, ct) : Task&lt;long&gt;</text>
+  <text x="747" y="479.0" font-size="11.3" fill="#0F172A">+ ImportFromStreamAsync(...) : NotSupported</text>
+</g>
+<g>
+  <rect x="1154" y="366" width="290" height="142" rx="7" fill="#FFFFFF" stroke="#0E7490" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 1161 366 H 1437 Q 1444 366 1444 373 V 410 H 1154 V 373 Q 1154 366 1161 366 Z" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.6"/>
+  <text x="1299.0" y="381.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#0E7490">«Builder · Bounded Memory»</text>
+  <text x="1299.0" y="400.5" text-anchor="middle" font-size="14" font-weight="700" fill="#155E75">CsvImportReportBuilder</text>
+  <text x="1165" y="427.0" font-size="11.3" fill="#1E293B">- _counts : long · _elapsedMs : long</text>
+  <text x="1165" y="444.5" font-size="11.3" fill="#1E293B">- _sampleErrors : List&lt;string&gt; (max 40)</text>
+  <line x1="1154" y1="453.5" x2="1444" y2="453.5" stroke="#0E7490" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="1165" y="471.0" font-size="11.3" fill="#0F172A">+ IncrementRead() / AddError(row, msg)</text>
+  <text x="1165" y="488.5" font-size="11.3" fill="#0F172A">+ Build() : CsvImportReport</text>
+</g>
+<g>
+  <rect x="36" y="586" width="274" height="122" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 43 586 H 303 Q 310 586 310 593 V 630 H 36 V 593 Q 36 586 43 586 Z" fill="#FFF7ED" stroke="#B45309" stroke-width="1.6"/>
+  <text x="173.0" y="601.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#B45309">«EF Core · Persistence»</text>
+  <text x="173.0" y="620.5" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">ApplicationDbContext</text>
+  <text x="47" y="647.0" font-size="11.3" fill="#1E293B">+ Students, Users, Courses, Grades</text>
+  <line x1="36" y1="656.0" x2="310" y2="656.0" stroke="#B45309" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="47" y="673.5" font-size="11.3" fill="#0F172A">+ SaveChangesAsync(ct) : Task&lt;int&gt;</text>
+  <text x="47" y="691.0" font-size="11.3" fill="#0F172A">+ Set&lt;T&gt;().AsNoTracking()</text>
+</g>
+<g>
+  <rect x="356" y="586" width="344" height="122" rx="7" fill="#FFFFFF" stroke="#047857" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 363 586 H 693 Q 700 586 700 593 V 630 H 356 V 593 Q 356 586 363 586 Z" fill="#ECFDF5" stroke="#047857" stroke-width="1.6"/>
+  <text x="528.0" y="601.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#047857">«interface · Streaming (SRP / DIP)»</text>
+  <text x="528.0" y="620.5" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">ICsvStreamEngine</text>
+  <line x1="356" y1="635.0" x2="700" y2="635.0" stroke="#047857" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="367" y="652.5" font-size="11.3" fill="#0F172A">+ ReadStreamAsync&lt;T&gt;(in, mapper)</text>
+  <text x="378" y="670.0" font-size="11.3" fill="#475569">: IAsyncEnumerable&lt;CsvRowParseResult&lt;T&gt;&gt;</text>
+  <text x="367" y="687.5" font-size="11.3" fill="#0F172A">+ WriteStreamAsync&lt;T&gt;(out, rows, mapper) : Task</text>
+</g>
+<g>
+  <rect x="768" y="586" width="364" height="122" rx="7" fill="#FFFFFF" stroke="#047857" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 775 586 H 1125 Q 1132 586 1132 593 V 630 H 768 V 593 Q 768 586 775 586 Z" fill="#ECFDF5" stroke="#047857" stroke-width="1.6"/>
+  <text x="950.0" y="601.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#047857">«interface · Adapter (ISP / LSP)»</text>
+  <text x="950.0" y="620.5" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">ICsvRecordMapper&lt;T&gt;</text>
+  <text x="779" y="647.0" font-size="11.3" fill="#1E293B">+ Headers : string[]</text>
+  <line x1="768" y1="656.0" x2="1132" y2="656.0" stroke="#047857" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="779" y="673.5" font-size="11.3" fill="#0F172A">+ FormatRow(item : T) : string[]</text>
+  <text x="779" y="691.0" font-size="11.3" fill="#0F172A">+ TryParseRow(fields, row, out item, out err) : bool</text>
+</g>
+<g>
+  <rect x="1196" y="586" width="248" height="122" rx="7" fill="#FFFFFF" stroke="#0E7490" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 1203 586 H 1437 Q 1444 586 1444 593 V 630 H 1196 V 593 Q 1196 586 1203 586 Z" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.6"/>
+  <text x="1320.0" y="601.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#0E7490">«static · Validator (SRP)»</text>
+  <text x="1320.0" y="620.5" text-anchor="middle" font-size="14" font-weight="700" fill="#155E75">GmailAddressValidator</text>
+  <line x1="1196" y1="635.0" x2="1444" y2="635.0" stroke="#0E7490" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="1207" y="652.5" font-size="11.3" fill="#0F172A">+ Validate(input) : ValidationResult</text>
+  <text x="1207" y="670.0" font-size="11.3" fill="#0F172A">+ CanonicalizeOrNull(input) : string?</text>
+</g>
+  <g>
+    <path d="M 36 790 H 290 L 310 810 V 928 H 36 Z" fill="#FFFBEB" stroke="#B45309" stroke-width="1.6" filter="url(#cardShadow)"/>
+    <path d="M 290 790 V 810 H 310" fill="#FDE68A" stroke="#B45309" stroke-width="1.3"/>
+    <text x="48" y="812" font-size="11.8" font-weight="700" fill="#92400E">«Large-Dataset Highlights»</text>
+    <text x="48" y="834" font-size="11.0" fill="#334155">• 64 KB stream buffer → O(1) heap</text>
+    <text x="48" y="854" font-size="11.0" fill="#334155">• 100k rows: 476.7 ms (~5.76 MB)</text>
+    <text x="48" y="874" font-size="11.0" fill="#334155">• Batch DB save (500 rows/chunk)</text>
+    <text x="48" y="894" font-size="11.0" fill="#334155">• RFC-4180 UTF-8 BOM + quotes</text>
+    <text x="48" y="914" font-size="11.0" fill="#334155">• Error list capped at 40 samples</text>
+  </g>
+<g>
+  <rect x="356" y="790" width="344" height="138" rx="7" fill="#FFFFFF" stroke="#0E7490" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 363 790 H 693 Q 700 790 700 797 V 834 H 356 V 797 Q 356 790 363 790 Z" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.6"/>
+  <text x="528.0" y="805.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#0E7490">«SRP · 64 KB RFC-4180 Engine»</text>
+  <text x="528.0" y="824.5" text-anchor="middle" font-size="14" font-weight="700" fill="#155E75">CsvStreamEngine</text>
+  <text x="367" y="851.0" font-size="11.3" fill="#1E293B">- BufferSize : int = 65536 (64 KB)</text>
+  <line x1="356" y1="860.0" x2="700" y2="860.0" stroke="#0E7490" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="367" y="877.5" font-size="11.3" fill="#0F172A">+ ReadStreamAsync&lt;T&gt;(...) / WriteStreamAsync&lt;T&gt;(...)</text>
+  <text x="367" y="895.0" font-size="11.3" fill="#0F172A">+ FormatLine(fields) / ParseFields(line)</text>
+  <text x="367" y="912.5" font-size="11.3" fill="#0F172A">- ReadLogicalRecordAsync(reader, ct)</text>
+</g>
+<g>
+  <rect x="768" y="804" width="206" height="114" rx="7" fill="#FFFFFF" stroke="#0E7490" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 775 804 H 967 Q 974 804 974 811 V 848 H 768 V 811 Q 768 804 775 804 Z" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.6"/>
+  <text x="871.0" y="819.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#0E7490">«Adapter · 10 cols»</text>
+  <text x="871.0" y="838.5" text-anchor="middle" font-size="14" font-weight="700" fill="#155E75">GradeCsvMapper</text>
+  <line x1="768" y1="853.0" x2="974" y2="853.0" stroke="#0E7490" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="779" y="870.5" font-size="11.3" fill="#0F172A">+ FormatRow(rec)</text>
+  <text x="779" y="888.0" font-size="11.3" fill="#0F172A">+ TryParseRow(...)</text>
+</g>
+<g>
+  <rect x="992" y="804" width="206" height="114" rx="7" fill="#FFFFFF" stroke="#0E7490" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 999 804 H 1191 Q 1198 804 1198 811 V 848 H 992 V 811 Q 992 804 999 804 Z" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.6"/>
+  <text x="1095.0" y="819.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#0E7490">«Adapter · 6 cols»</text>
+  <text x="1095.0" y="838.5" text-anchor="middle" font-size="14" font-weight="700" fill="#155E75">CourseCsvMapper</text>
+  <line x1="992" y1="853.0" x2="1198" y2="853.0" stroke="#0E7490" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="1003" y="870.5" font-size="11.3" fill="#0F172A">+ FormatRow(rec)</text>
+  <text x="1003" y="888.0" font-size="11.3" fill="#0F172A">+ TryParseRow(...)</text>
+</g>
+<g>
+  <rect x="1216" y="804" width="228" height="114" rx="7" fill="#FFFFFF" stroke="#0E7490" stroke-width="2" filter="url(#cardShadow)"/>
+  <path d="M 1223 804 H 1437 Q 1444 804 1444 811 V 848 H 1216 V 811 Q 1216 804 1223 804 Z" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.6"/>
+  <text x="1330.0" y="819.5" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="#0E7490">«Adapter · 6 cols»</text>
+  <text x="1330.0" y="838.5" text-anchor="middle" font-size="14" font-weight="700" fill="#155E75">StudentCsvMapper</text>
+  <line x1="1216" y1="853.0" x2="1444" y2="853.0" stroke="#0E7490" stroke-width="1.2" stroke-opacity="0.55"/>
+  <text x="1227" y="870.5" font-size="11.3" fill="#0F172A">+ FormatRow(rec)</text>
+  <text x="1227" y="888.0" font-size="11.3" fill="#0F172A">+ TryParseRow(...)</text>
+</g>
+  <polyline points="308.0,126.0 378.0,126.0" fill="none" stroke="#1D4ED8" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#openArrow)"/>
+  <rect x="313.0" y="100.5" width="20.0" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="323.0" y="112.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1D4ED8">1</text>
+  <rect x="352.0" y="100.5" width="20.0" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="362.0" y="112.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1D4ED8">1</text>
+  <rect x="324.5" y="133.0" width="37.1" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="343.0" y="145.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#1D4ED8">uses</text>
+  <polyline points="648.0,126.0 724.0,126.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#openArrow)"/>
+  <rect x="653.0" y="100.5" width="20.0" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="663.0" y="112.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#047857">1</text>
+  <rect x="683.6" y="100.5" width="36.8" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="702.0" y="112.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#047857">1..*</text>
+  <rect x="648.6" y="133.0" width="74.7" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="686.0" y="145.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#047857">«resolves»</text>
+  <polyline points="513.0,204.0 513.0,176.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/>
+  <polyline points="648.0,255.0 788.0,255.0 788.0,218.0" fill="none" stroke="#B45309" stroke-width="2.0" stroke-linejoin="round" marker-start="url(#aggrDiamond)" marker-end="url(#openArrow)"/>
+  <rect x="661.0" y="230.5" width="20.0" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="671.0" y="242.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#B45309">1</text>
+  <rect x="793.6" y="224.5" width="36.8" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="812.0" y="236.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#B45309">1..*</text>
+  <rect x="705.5" y="260.0" width="37.1" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="724.0" y="272.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#B45309">_map</text>
+  <polyline points="1076.0,148.0 1154.0,148.0" fill="none" stroke="#6D28D9" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#openArrow)"/>
+  <rect x="1080.8" y="124.0" width="68.4" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="1115.0" y="136.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#6D28D9">«returns»</text>
+  <polyline points="1299.0,366.0 1299.0,218.0" fill="none" stroke="#0E7490" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#openArrow)"/>
+  <rect x="1264.8" y="282.0" width="68.4" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="1299.0" y="294.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#0E7490">«creates»</text>
+  <polyline points="240.0,374.0 240.0,324.0 898.0,324.0 898.0,374.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4"/>
+  <polyline points="557.0,374.0 557.0,324.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4"/>
+  <polyline points="898.0,324.0 898.0,218.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/>
+  <rect x="854.4" y="268.0" width="87.3" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="898.0" y="280.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#047857">«implements»</text>
+  <polyline points="1076.0,437.0 1154.0,437.0" fill="none" stroke="#0E7490" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#openArrow)"/>
+  <rect x="1090.9" y="411.0" width="48.3" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="1115.0" y="423.0" text-anchor="middle" font-size="10.8" font-style="italic" font-weight="600" fill="#0E7490">«uses»</text>
+  <rect x="1092.2" y="443.0" width="45.6" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="1115.0" y="455.0" text-anchor="middle" font-size="10.0" font-style="italic" font-weight="600" fill="#64748B">import</text>
+  <polyline points="173.0,514.0 173.0,586.0" fill="none" stroke="#B45309" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#openArrow)"/>
+  <rect x="178.6" y="518.5" width="36.8" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="197.0" y="530.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#B45309">1..*</text>
+  <rect x="180.0" y="560.5" width="20.0" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="190.0" y="572.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#B45309">1</text>
+  <rect x="203.2" y="538.0" width="93.5" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="250.0" y="550.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#B45309">EF Core batch</text>
+  <polyline points="528.0,514.0 528.0,586.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#openArrow)"/>
+  <rect x="533.6" y="518.5" width="36.8" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="552.0" y="530.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#047857">1..*</text>
+  <rect x="535.0" y="560.5" width="20.0" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="545.0" y="572.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#047857">1</text>
+  <rect x="559.5" y="538.0" width="81.0" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="600.0" y="550.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#047857">streams via</text>
+  <polyline points="950.0,514.0 950.0,586.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#openArrow)"/>
+  <rect x="955.6" y="518.5" width="36.8" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="974.0" y="530.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#047857">1..*</text>
+  <rect x="957.0" y="560.5" width="20.0" height="15.5" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="967.0" y="572.0" text-anchor="middle" font-size="11.2" font-weight="700" fill="#047857">1</text>
+  <rect x="992.9" y="538.0" width="62.2" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="1024.0" y="550.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#047857">maps via</text>
+  <polyline points="700.0,647.0 768.0,647.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#openArrow)"/>
+  <rect x="709.2" y="623.0" width="49.6" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="734.0" y="635.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#047857">«uses»</text>
+  <polyline points="528.0,790.0 528.0,708.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/>
+  <rect x="484.4" y="740.0" width="87.3" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="528.0" y="752.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#047857">«implements»</text>
+  <polyline points="871.0,804.0 871.0,756.0 1262.0,756.0 1262.0,804.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4"/>
+  <polyline points="1095.0,804.0 1095.0,756.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4"/>
+  <polyline points="950.0,756.0 950.0,708.0" fill="none" stroke="#047857" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/>
+  <rect x="966.4" y="724.0" width="83.2" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="1008.0" y="736.0" text-anchor="middle" font-size="10.6" font-style="italic" font-weight="600" fill="#047857">«implements»</text>
+  <polyline points="1352.0,804.0 1352.0,708.0" fill="none" stroke="#0E7490" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#openArrow)"/>
+  <rect x="1311.5" y="744.0" width="81.0" height="16.5" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+  <text x="1352.0" y="756.0" text-anchor="middle" font-size="11.2" font-style="italic" font-weight="600" fill="#0E7490">«validates»</text>
+  <g>
+    <rect x="36" y="962" width="1408" height="40" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+    <line x1="58" y1="982" x2="106" y2="982" stroke="#047857" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#realizeArrow)"/>
+    <text x="116" y="986" font-size="11.2" fill="#334155">Implements</text>
+    <line x1="204" y1="982" x2="252" y2="982" stroke="#1E293B" stroke-width="2" marker-end="url(#openArrow)"/>
+    <text x="262" y="986" font-size="11.2" fill="#334155">Association (with multiplicity)</text>
+    <line x1="450" y1="982" x2="498" y2="982" stroke="#B45309" stroke-width="2" marker-start="url(#aggrDiamond)" marker-end="url(#openArrow)"/>
+    <text x="508" y="986" font-size="11.2" fill="#334155">Aggregation</text>
+    <line x1="600" y1="982" x2="648" y2="982" stroke="#475569" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#openArrow)"/>
+    <text x="658" y="986" font-size="11.2" fill="#334155">Dependency («uses», «creates», «validates»)</text>
+
+    <rect x="936" y="975" width="14" height="14" rx="3" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/>
+    <text x="956" y="986" font-size="11" fill="#334155">Presentation</text>
+    <rect x="1044" y="975" width="14" height="14" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="1.4"/>
+    <text x="1064" y="986" font-size="11" fill="#334155">Interfaces</text>
+    <rect x="1138" y="975" width="14" height="14" rx="3" fill="#FFF7ED" stroke="#B45309" stroke-width="1.4"/>
+    <text x="1158" y="986" font-size="11" fill="#334155">Infrastructure</text>
+    <rect x="1250" y="975" width="14" height="14" rx="3" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.4"/>
+    <text x="1270" y="986" font-size="11" fill="#334155">Application</text>
+    <rect x="1352" y="975" width="14" height="14" rx="3" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.4"/>
+    <text x="1372" y="986" font-size="11" fill="#334155">DTO</text>
+  </g>
+</svg>

@@ -1,0 +1,102 @@
+@model ClassEditViewModel
+@{
+    ViewData["Title"] = $"Sửa lớp {Model.SectionCode}";
+    var hasStudents = Model.ActiveStudentCount > 0;
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Quản lý lớp</p>
+        <h1>Sửa lớp @Model.SectionCode</h1>
+        <p class="page-head__lead">Lớp hiện có @Model.ActiveStudentCount học sinh đang theo học. Có thể đổi giảng viên phụ trách, sĩ số tối đa và trạng thái lớp.</p>
+    </div>
+</div>
+
+<section class="card m-nolift" aria-label="Biểu mẫu sửa lớp">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="form">
+        <input asp-for="Id" type="hidden" />
+        <div asp-validation-summary="All" class="field__summary field__error"></div>
+
+        <div class="field">
+            <label asp-for="SectionCode">Mã lớp</label>
+            <input asp-for="SectionCode" required maxlength="30" />
+            <span asp-validation-for="SectionCode" class="field__error"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="CourseId">Môn học @(hasStudents ? "(đã có học sinh — giữ cố định môn)" : "")</label>
+            @if (hasStudents)
+            {
+                <input asp-for="CourseId" type="hidden" />
+                var currentCourse = Model.Courses.FirstOrDefault(c => c.Id == Model.CourseId);
+                <input type="text" value="@(currentCourse is null ? "" : $"{currentCourse.CourseCode} — {currentCourse.Name}")" disabled />
+            }
+            else
+            {
+                <select asp-for="CourseId" required>
+                    @foreach (var c in Model.Courses)
+                    {
+                        var facName = Model.CourseFacultyMap.TryGetValue(c.Id, out var fn) ? fn : "";
+                        <option value="@c.Id">@c.CourseCode — @c.Name (@facName)</option>
+                    }
+                </select>
+            }
+        </div>
+
+        <div class="field">
+            <label asp-for="TermId">Học kỳ @(hasStudents ? "(giữ cố định học kỳ)" : "")</label>
+            @if (hasStudents)
+            {
+                <input asp-for="TermId" type="hidden" />
+                var currentTerm = Model.Terms.FirstOrDefault(t => t.Id == Model.TermId);
+                <input type="text" value="@(currentTerm?.Name ?? "")" disabled />
+            }
+            else
+            {
+                <select asp-for="TermId" required>
+                    @foreach (var t in Model.Terms)
+                    {
+                        <option value="@t.Id">@t.Name</option>
+                    }
+                </select>
+            }
+        </div>
+
+        <div class="field">
+            <label asp-for="InstructorId">Giảng viên phụ trách</label>
+            <select asp-for="InstructorId" required>
+                <option value="">Chọn giảng viên</option>
+                @foreach (var i in Model.Instructors)
+                {
+                    <option value="@i.Id">@i.FullName — @i.Department</option>
+                }
+            </select>
+        </div>
+
+        <div class="field">
+            <label asp-for="Capacity">Sĩ số tối đa (tối thiểu @Math.Max(1, Model.ActiveStudentCount))</label>
+            <input asp-for="Capacity" type="number" min="@Math.Max(1, Model.ActiveStudentCount)" max="500" required />
+            <span asp-validation-for="Capacity" class="field__error"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="Status">Trạng thái lớp</label>
+            <select asp-for="Status">
+                <option value="@ClassSectionStatus.Open">Đang mở (Open)</option>
+                <option value="@ClassSectionStatus.Planned">Dự kiến (Planned)</option>
+                <option value="@ClassSectionStatus.InProgress">Đang học (InProgress)</option>
+                <option value="@ClassSectionStatus.Completed">Hoàn thành (Completed)</option>
+                <option value="@ClassSectionStatus.Cancelled">Đã hủy (Cancelled)</option>
+            </select>
+        </div>
+
+        <label class="check">
+            <input asp-for="Locked" type="checkbox" />
+            <span>Khóa lớp (chặn sửa điểm danh và điểm)</span>
+        </label>
+
+        <div class="btn-row">
+            <button class="btn btn--primary" type="submit">Lưu thay đổi</button>
+            <a class="btn btn--secondary" asp-action="Index">Quay lại danh sách lớp</a>
+        </div>
+    </form>
+</section>

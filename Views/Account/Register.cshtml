@@ -1,0 +1,63 @@
+@model RegisterForm
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Đăng ký sinh viên";
+}
+
+<section aria-labelledby="register-title">
+    <div class="auth-heading">
+        <span class="t-label">Bước 1 / 2 · Nhập thông tin &amp; Gmail xác thực</span>
+        <h1 id="register-title">Đăng ký sinh viên</h1>
+        <p>Sử dụng địa chỉ <strong>Gmail cá nhân (@("@gmail.com"))</strong>. Hệ thống sẽ gửi mã OTP 6 chữ số để xác thực Gmail trước khi kích hoạt tài khoản.</p>
+    </div>
+    <form asp-action="Register" method="post" class="form auth-form">
+        <div asp-validation-summary="ModelOnly" class="field__summary field__error" role="alert"></div>
+        <div class="field">
+            <label asp-for="FullName">Họ và tên</label>
+            <input asp-for="FullName" autocomplete="name" aria-describedby="register-name-error" placeholder="VD: Nguyễn Văn An" required minlength="2" maxlength="120" />
+            <span asp-validation-for="FullName" id="register-name-error" class="field__error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Email">Địa chỉ Gmail đăng nhập &amp; xác thực</label>
+            <input asp-for="Email" type="email" autocomplete="email" inputmode="email" aria-describedby="register-email-error" placeholder="tenban@gmail.com" maxlength="160" required />
+            <span asp-validation-for="Email" id="register-email-error" class="field__error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="PhoneNumber">Số điện thoại (tùy chọn)</label>
+            <input asp-for="PhoneNumber" type="tel" autocomplete="tel" placeholder="VD: 0912345678" maxlength="30" />
+            <span asp-validation-for="PhoneNumber" class="field__error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Password">Mật khẩu (tối thiểu 6 ký tự)</label>
+            <div class="password-wrap">
+                <input asp-for="Password" type="password" autocomplete="new-password" aria-describedby="register-password-error" required minlength="6" maxlength="128" />
+                <button class="password-toggle" type="button" data-toggle-password="Password" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+            </div>
+            <span asp-validation-for="Password" id="register-password-error" class="field__error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="ConfirmPassword">Nhập lại mật khẩu</label>
+            <div class="password-wrap">
+                <input asp-for="ConfirmPassword" type="password" autocomplete="new-password" aria-describedby="register-confirm-error" required minlength="6" maxlength="128" />
+                <button class="password-toggle" type="button" data-toggle-password="ConfirmPassword" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+            </div>
+            <span asp-validation-for="ConfirmPassword" id="register-confirm-error" class="field__error"></span>
+        </div>
+        <button class="btn btn--primary" type="submit">Gửi mã xác thực Gmail</button>
+    </form>
+    <p class="auth-alternate">Đã có tài khoản? <a class="link" asp-action="Login">Đăng nhập</a></p>
+</section>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-toggle-password]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const input = document.getElementById(btn.dataset.togglePassword);
+                if (!input) return;
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.textContent = show ? 'Ẩn' : 'Hiện';
+            });
+        });
+    </script>
+}

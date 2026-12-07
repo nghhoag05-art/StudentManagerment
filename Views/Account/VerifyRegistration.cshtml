@@ -1,0 +1,47 @@
+@model VerifyRegistrationForm
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Xác thực Gmail đăng ký";
+}
+
+<section aria-labelledby="verify-reg-title">
+    <div class="auth-heading">
+        <span class="t-label">Bước 2 / 2 · Xác thực mã OTP từ Gmail</span>
+        <h1 id="verify-reg-title">Xác thực Gmail để hoàn tất</h1>
+        <p>
+            Mã xác thực 6 chữ số đã được gửi tới hộp thư <strong>@Model.MaskedGmail</strong>.
+            Tài khoản của <strong>@Model.FullName</strong> chỉ được tạo sau khi bạn xác thực thành công mã OTP này.
+        </p>
+    </div>
+
+    <form asp-action="VerifyRegistration" method="post" class="form auth-form">
+        <input type="hidden" asp-for="PendingToken" />
+        <input type="hidden" asp-for="FullName" />
+        <input type="hidden" asp-for="Email" />
+        <input type="hidden" asp-for="MaskedGmail" />
+
+        <div asp-validation-summary="ModelOnly" class="field__summary field__error" role="alert"></div>
+
+        <div class="field">
+            <label asp-for="Code">Mã xác thực OTP (6 chữ số)</label>
+            <input asp-for="Code"
+                   type="text"
+                   inputmode="numeric"
+                   autocomplete="one-time-code"
+                   pattern="[0-9]{6}"
+                   maxlength="6"
+                   placeholder="Nhập 6 chữ số từ Gmail"
+                   required
+                   autofocus />
+            <span asp-validation-for="Code" class="field__error"></span>
+        </div>
+
+        <button class="btn btn--primary" type="submit">Xác thực Gmail &amp; Hoàn tất đăng ký</button>
+    </form>
+
+    <div class="auth-links">
+        <a class="link" asp-action="Register">← Nhập lại thông tin / gửi lại mã</a>
+        <span aria-hidden="true">·</span>
+        <a class="link" asp-action="Login">Về trang đăng nhập</a>
+    </div>
+</section>

@@ -1,0 +1,1798 @@
+@model AcademicPortal
+@{
+    ViewData["Title"] = Model.Teacher ? "Lịch dạy và lớp phụ trách" : Model.Staff ? "Điều hành học vụ" : "Học vụ sinh viên";
+    var vnNow = ViewBag.VietnamNow is DateTimeOffset dto ? dto : AcademicPortalService.CurrentVietnamTime();
+    var todayVn = DateOnly.FromDateTime(vnNow.DateTime);
+    var timeVn = TimeOnly.FromDateTime(vnNow.DateTime);
+    var progressionReports = ViewBag.ProgressionReports as IReadOnlyList<StudentProgressionReport> ?? [];
+
+    string SectionCode(int id) => Model.Sections.FirstOrDefault(x => x.Id == id)?.SectionCode
+        ?? Model.RequestOptions.FirstOrDefault(x => x.Id == id)?.SectionCode ?? $"#{id}";
+    string StudentName(int id) => Model.Students.FirstOrDefault(x => x.Id == id)?.FullName ?? $"SV #{id}";
+    string StudentCode(int id) => Model.Students.FirstOrDefault(x => x.Id == id)?.StudentCode ?? "";
+    string Subject(int id) => Model.Courses.FirstOrDefault(x => x.Id == id)?.Name ?? "";
+    string TeacherNameById(int? instId) => instId.HasValue
+        ? (Model.Teachers.FirstOrDefault(x => x.Id == instId.Value)?.FullName ?? "Chưa phân công")
+        : "Chưa phân công";
+    string TeacherName(int sectionId) => TeacherNameById(Model.CurrentAssignments.FirstOrDefault(a => a.ClassSectionId == sectionId)?.InstructorId);
+    string TermName(int id) => Model.Terms.FirstOrDefault(x => x.Id == id)?.Name ?? "";
+
+    string SessionLabel(ClassSession s) => (s.Status, s.ChangeType) switch
+    {
+        (ClassSessionStatus.Cancelled, ClassSessionChangeType.Holiday) => "Nghỉ lễ",
+        (ClassSessionStatus.Cancelled, ClassSessionChangeType.Emergency) => "Biến cố bất ngờ",
+        (ClassSessionStatus.Cancelled, _) => "Đã hủy",
+        (_, ClassSessionChangeType.Substitute) => "Dạy thay",
+        (_, ClassSessionChangeType.Rescheduled) => "Đã đổi lịch",
+        (ClassSessionStatus.Historical, _) => "Lịch sử",
+        _ => "Đã xếp"
+    };
+    string SessionBadge(ClassSession s) => (s.Status, s.ChangeType) switch
+    {
+        (ClassSessionStatus.Cancelled, _) => "badge--error",
+        (_, ClassSessionChangeType.Substitute) => "badge--warning",
+        (_, ClassSessionChangeType.Rescheduled) => "badge--accent",
+        _ => "badge--muted"
+    };
+    string MarkLabel(string s) => s switch
+    {
+        "Present" => "Có mặt",
+        "Late" => "Muộn",
+        "Absent" => "Vắng",
+        "Excused" => "Có phép",
+        _ => s
+    };
+    string KindLabel(string k) => k switch
+    {
+        "Enrollment" => "Xin học lại / đăng ký ngoại lệ",
+        "Accelerated" => "Đăng ký học vượt",
+        "Attendance" => "Điều chỉnh điểm danh",
+        "Grade" => "Kiểm tra điểm",
+        "Transfer" => "Yêu cầu đổi lớp",
+        "Feedback" => "Phản hồi chất lượng giảng dạy",
+        "Other" => "Yêu cầu khác",
+        "Schedule" => "Điều chỉnh / hủy buổi học",
+        _ => k
+    };
+    string StateLabel(string st) => st switch
+    {
+        "Pending" => "Chờ xử lý",
+        "Approved" => "Đã duyệt",
+        "Rejected" => "Từ chối",
+        "Draft" => "Nháp",
+        "Submitted" => "Chờ công bố",
+        "Published" => "Đã công bố",
+        _ => st
+    };
+
+    var actorNames = ViewBag.ActorNames as Dictionary<int, string> ?? new Dictionary<int, string>();
+    string ActorLabel(int userId) => actorNames.TryGetValue(userId, out var name) ? name : $"Tài khoản #{userId}";
+    string ActionLabel(string a) => a switch
+    {
+        "enroll" => "Xếp lớp",
+        "attendance" => "Điểm danh",
+        "assessment" => "Tạo đầu điểm",
+        "grade" => "Chấm điểm",
+        "submit" => "Nộp điểm",
+        "publish" => "Công bố điểm",
+        "substitute_session" => "Dạy thay",
+        "reschedule_session" => "Đổi lịch học",
+        "cancel_session" => "Nghỉ lễ / Biến cố",
+        "schedule" => "Xếp lịch",
+        "exam" => "Lịch thi",
+        "request" => "Gửi yêu cầu",
+        "approve" => "Phê duyệt",
+        "reject" => "Từ chối",
+        "reply" => "Phản hồi",
+        "section" => "Mở lớp",
+        "edit_class" => "Sửa lớp",
+        "drop" => "Gỡ khỏi lớp",
+        "term" => "Mở học kỳ",
+        "lock" => "Khóa lớp",
+        "unlock" => "Mở khóa lớp",
+        "close" => "Đóng học kỳ",
+        "capacity" => "Đổi sĩ số",
+        "setting" => "Cấu hình",
+        _ => a
+    };
+    string MarkBadge(string s) => s switch
+    {
+        "Present" => "badge--success",
+        "Late" => "badge--warning",
+        "Excused" => "badge--accent",
+        "Absent" => "badge--error",
+        _ => "badge--muted"
+    };
+
+    var statusQuery = Context.Request.Query["status"].ToString();
+    var teacherOwnedKinds = new[] { "Attendance", "Grade", "Feedback" };
+    var actionablePending = Model.Staff
+        ? Model.Requests.Where(r => r.State == "Pending" && !teacherOwnedKinds.Contains(r.Kind)).ToList()
+        : Model.Teacher
+            ? Model.Requests.Where(r => r.State == "Pending" && teacherOwnedKinds.Contains(r.Kind)).ToList()
+            : [];
+    var pendingRequests = Model.Staff || Model.Teacher
+        ? actionablePending.Count
+        : Model.Requests.Count(x => x.State == "Pending");
+    var openSchedules = ViewBag.OpenSchedules as IReadOnlyList<Schedule> ?? [];
+    var roomCodes = ViewBag.RoomCodes as IReadOnlyList<string> ?? [];
+    string WeekdayName(int w) => w switch
+    {
+        1 => "Thứ 2", 2 => "Thứ 3", 3 => "Thứ 4", 4 => "Thứ 5", 5 => "Thứ 6", 6 => "Thứ 7", 0 => "Chủ nhật", _ => $"Thứ {w}"
+    };
+
+    // Order sections cleanly: open/current term first, then by section code
+    var termMap = Model.Terms.ToDictionary(t => t.Id);
+    var orderedSections = Model.Sections
+        .OrderBy(s => termMap.TryGetValue(s.TermId, out var t) && t.Closed ? 1 : 0)
+        .ThenByDescending(s => termMap.TryGetValue(s.TermId, out var t) ? t.Start : DateOnly.MinValue)
+        .ThenBy(s => s.SectionCode)
+        .ToList();
+}
+
+<div class="page-head">
+    <div>
+        <p class="page-head__label">@(Model.Teacher ? $"Giảng dạy · Giờ hệ thống (24h): {vnNow:HH:mm dd/MM/yyyy}" : Model.Staff ? $"Phòng đào tạo · {Model.Terms.Count} học kỳ" : "Cổng học vụ sinh viên")</p>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-head__lead">
+            @if (Model.Staff)
+            {
+                <text>Quản lý nhiều học kỳ, lớp, lịch học khung 24h (hỗ trợ dạy thay, đổi lịch, nghỉ lễ, biến cố), xét lên lớp / học lại / học vượt và báo cáo tổng hợp. Điểm do Giảng viên trực tiếp chấm.</text>
+            }
+            else if (Model.Teacher)
+            {
+                <text>Ấn trực tiếp vào lớp bạn phụ trách để điểm danh đúng khung giờ học (hết giờ hệ thống tự khóa) và chấm/công bố điểm cho sinh viên.</text>
+            }
+            else
+            {
+                <text>Theo dõi thời khóa biểu tuần (24h), tiến độ xét lên lớp / học lại / học vượt, lịch thi, điểm đã công bố và gửi yêu cầu trực tuyến.</text>
+            }
+        </p>
+    </div>
+    @if (Model.Staff)
+    {
+        <div class="btn-row">
+            <a class="btn btn--secondary" asp-controller="Faculties" asp-action="Index">Khoa &amp; Ngành</a>
+            <a class="btn btn--secondary" asp-controller="Courses" asp-action="Index">Môn học</a>
+            <a class="btn btn--secondary" asp-controller="Classes" asp-action="Index">Quản lý lớp</a>
+            <a class="btn btn--secondary" asp-controller="Instructors" asp-action="Index">Giảng viên</a>
+            <a class="btn btn--secondary" asp-controller="Students" asp-action="Index">Sinh viên</a>
+        </div>
+    }
+    else if (Model.Teacher)
+    {
+        <div class="btn-row">
+            <a class="btn btn--primary" href="#diem-danh-gv">Điểm danh theo lớp</a>
+            <a class="btn btn--secondary" href="#cham-diem">Chấm điểm</a>
+            <a class="btn btn--secondary" asp-controller="Notifications" asp-action="Index">Gửi Gmail lớp</a>
+        </div>
+    }
+    else
+    {
+        <div class="btn-row">
+            <a class="btn btn--primary" href="#gui-yeu-cau">Gửi yêu cầu trực tuyến</a>
+            <a class="btn btn--secondary" href="#tien-do">Xem xét lên lớp &amp; Học vượt</a>
+        </div>
+    }
+</div>
+
+<div class="stats stats--4">
+    <div class="card m-nolift">
+        <span class="stat__label">Lớp</span>
+        <span class="stat__value">@Model.Sections.Count</span>
+        <span class="stat__foot muted">@Model.Sections.Count(x => !x.Locked) đang mở · @Model.Sections.Count(x => x.Locked) đã hoàn tất/khóa</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Buổi học tuần này</span>
+        <span class="stat__value">@Model.WeekSessions.Count</span>
+        <span class="stat__foot muted">Tuần @Model.Week.ToString("dd/MM") – @Model.Week.AddDays(6).ToString("dd/MM")</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Lịch thi</span>
+        <span class="stat__value">@Model.Exams.Count</span>
+        <span class="stat__foot muted">Trên @Model.Terms.Count học kỳ</span>
+    </div>
+    <div class="card m-nolift">
+        <span class="stat__label">Yêu cầu học vụ</span>
+        <span class="stat__value">@pendingRequests</span>
+        <span class="stat__foot muted">Đang chờ xử lý / @Model.Requests.Count tổng</span>
+    </div>
+</div>
+
+<section class="card m-nolift" aria-labelledby="filter-h">
+    <div class="card__head"><h2 id="filter-h">Bộ lọc học vụ</h2></div>
+    <form method="get" class="form form--3">
+        <div class="field">
+            <label for="f-week">Tuần chứa ngày</label>
+            <input id="f-week" type="date" name="week" value="@Model.Week.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="field">
+            <label for="f-term">Học kỳ (@Model.Terms.Count kỳ)</label>
+            <select id="f-term" name="term">
+                <option value="">Tất cả học kỳ</option>
+                @foreach (var t in Model.Terms)
+                {
+                    <option value="@t.Id" selected="@(Context.Request.Query["term"] == t.Id.ToString())">@t.Name @(t.Closed ? "(Đã đóng)" : "(Đang mở)")</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="f-section">Lớp</label>
+            <select id="f-section" name="section">
+                <option value="">Tất cả lớp</option>
+                @foreach (var s in orderedSections)
+                {
+                    <option value="@s.Id" selected="@(Context.Request.Query["section"] == s.Id.ToString())">@s.SectionCode — @Subject(s.CourseId) (@TermName(s.TermId))</option>
+                }
+            </select>
+        </div>
+        @if (Model.Staff)
+        {
+            <div class="field">
+                <label for="f-instructor">Giảng viên</label>
+                <select id="f-instructor" name="instructor">
+                    <option value="">Tất cả giảng viên</option>
+                    @foreach (var t in Model.Teachers)
+                    {
+                        <option value="@t.Id" selected="@(Context.Request.Query["instructor"] == t.Id.ToString())">@t.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="f-student">Sinh viên</label>
+                <select id="f-student" name="student">
+                    <option value="">Tất cả sinh viên</option>
+                    @foreach (var t in Model.Students)
+                    {
+                        <option value="@t.Id" selected="@(Context.Request.Query["student"] == t.Id.ToString())">@t.StudentCode — @t.FullName</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="field">
+            <label for="f-status">Trạng thái lớp</label>
+            <select id="f-status" name="status">
+                <option value="" selected="@(string.IsNullOrEmpty(statusQuery))">Tất cả</option>
+                <option value="open" selected="@(statusQuery == "open")">Đang mở</option>
+                <option value="locked" selected="@(statusQuery == "locked")">Đã khóa / hoàn tất</option>
+            </select>
+        </div>
+        <div class="btn-row" style="align-items:flex-end">
+            <button class="btn btn--primary" type="submit">Áp dụng lọc</button>
+            <a class="btn btn--secondary" asp-action="Index">Đặt lại</a>
+        </div>
+    </form>
+</section>
+
+<section class="card m-nolift" id="tkb" aria-labelledby="tkb-h">
+    <div class="card__head">
+        <div>
+            <span class="t-label">Lịch tuần khung 24h · Nhiều lớp khác nhau được chạy song song cùng giờ</span>
+            <h2 id="tkb-h">@(Model.Teacher ? "Lịch dạy" : "Thời khóa biểu") tuần @Model.Week.ToString("dd/MM/yyyy") – @Model.Week.AddDays(6).ToString("dd/MM/yyyy")</h2>
+        </div>
+    </div>
+    @if (!Model.WeekSessions.Any())
+    {
+        <p class="empty">Tuần này chưa có buổi học nào được xếp lịch.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Ngày</th>
+                        <th scope="col">Giờ (24h)</th>
+                        <th scope="col">Môn &amp; Lớp</th>
+                        <th scope="col">Giảng viên</th>
+                        <th scope="col">Phòng</th>
+                        <th scope="col">Trạng thái &amp; Biến động</th>
+                        @if (Model.MyStudentId.HasValue) { <th scope="col">Điểm danh của tôi</th> }
+                        @if (Model.Teacher) { <th scope="col"><span class="sr-only">Điểm danh</span></th> }
+                    </tr>
+                </thead>
+                <tbody data-expand-list="6" data-expand-step="10" data-expand-unit="buổi học">
+                @foreach (var b in Model.WeekSessions)
+                {
+                    var sec = Model.Sections.First(x => x.Id == b.SectionId);
+                    var isLiveNow = b.Status == ClassSessionStatus.Scheduled && b.Day == todayVn && timeVn >= b.From && timeVn <= b.Until;
+                    var myWeekMark = Model.MyStudentId.HasValue
+                        ? Model.Marks.FirstOrDefault(m => m.SessionId == b.Id && m.StudentId == Model.MyStudentId.Value)
+                        : null;
+                    <tr>
+                        <td class="who__name">@b.Day.ToString("ddd, dd/MM", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                        <td><span class="code">@b.From.ToString("HH:mm")–@b.Until.ToString("HH:mm")</span></td>
+                        <td>
+                            <span class="code">@sec.SectionCode</span>
+                            <span class="who__name" style="margin-left: 6px">@Subject(sec.CourseId)</span>
+                        </td>
+                        <td>
+                            @if (b.SubstituteInstructorId.HasValue)
+                            {
+                                <span class="who__name">@TeacherNameById(b.SubstituteInstructorId)</span>
+                                <span class="who__sub">Dạy thay @TeacherName(sec.Id)</span>
+                            }
+                            else
+                            {
+                                <span class="muted">@TeacherName(sec.Id)</span>
+                            }
+                        </td>
+                        <td>@(string.IsNullOrWhiteSpace(b.Room) ? "—" : b.Room)</td>
+                        <td>
+                            <span class="badge @(isLiveNow ? "badge--success" : SessionBadge(b))">
+                                @(isLiveNow ? "Đang diễn ra (Mở điểm danh)" : SessionLabel(b))
+                            </span>
+                            @if (!string.IsNullOrWhiteSpace(b.ChangeReason))
+                            {
+                                <span class="who__sub">@b.ChangeReason</span>
+                            }
+                        </td>
+                        @if (Model.MyStudentId.HasValue)
+                        {
+                            <td>
+                                @if (b.Status == ClassSessionStatus.Cancelled)
+                                {
+                                    <span class="badge badge--muted">Buổi nghỉ</span>
+                                }
+                                else if (myWeekMark is not null)
+                                {
+                                    <span class="badge @MarkBadge(myWeekMark.Status)">@(myWeekMark.Status == "Present" ? "Đã điểm danh (Có mặt)" : MarkLabel(myWeekMark.Status))</span>
+                                    @if (!string.IsNullOrWhiteSpace(myWeekMark.Note))
+                                    {
+                                        <span class="who__sub">@myWeekMark.Note</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="badge badge--muted">Chưa điểm danh</span>
+                                }
+                            </td>
+                        }
+                        @if (Model.Teacher)
+                        {
+                            <td>
+                                <a class="btn @(isLiveNow ? "btn--primary" : "btn--secondary") btn--sm" href="#att-sec-@sec.Id">
+                                    @(isLiveNow ? "Điểm danh ngay" : "Mở lớp")
+                                </a>
+                            </td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (Model.MyStudentId.HasValue)
+{
+    var myActiveEnrollments = Model.Roster.Where(r => r.StudentId == Model.MyStudentId.Value && r.Status == SectionEnrollmentStatus.Active).ToList();
+    var myActiveSectionIds = myActiveEnrollments.Select(e => e.ClassSectionId).ToHashSet();
+    var myActiveSections = orderedSections.Where(s => myActiveSectionIds.Contains(s.Id)).ToList();
+
+    <section class="card m-nolift" id="bao-cao-diem-danh" aria-labelledby="sv-att-h">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Báo cáo điểm danh sinh viên · Cập nhật theo từng buổi học</span>
+                <h2 id="sv-att-h">Tình trạng điểm danh các lớp đang học (@myActiveSections.Count lớp)</h2>
+            </div>
+        </div>
+        @if (myActiveSections.Count == 0)
+        {
+            <p class="empty">Bạn chưa ghi danh vào lớp nào đang mở.</p>
+        }
+        else
+        {
+            <div class="stack-panels">
+                @foreach (var sec in myActiveSections)
+                {
+                    var enr = myActiveEnrollments.First(e => e.ClassSectionId == sec.Id);
+                    var secSess = Model.Sessions
+                        .Where(x => x.SectionId == sec.Id && x.Status != ClassSessionStatus.Historical)
+                        .OrderBy(x => x.Day).ThenBy(x => x.From)
+                        .ToList();
+                    var markMap = Model.Marks.Where(m => m.SectionEnrollmentId == enr.Id).ToDictionary(m => m.SessionId);
+                    var markedCount = markMap.Count;
+                    var presentCount = markMap.Values.Count(m => m.Status == "Present");
+                    var lateCount = markMap.Values.Count(m => m.Status == "Late");
+                    var excusedCount = markMap.Values.Count(m => m.Status == "Excused");
+                    var absentCount = markMap.Values.Count(m => m.Status == "Absent");
+                    var unMarkedCount = secSess.Count(x => x.Status == ClassSessionStatus.Scheduled && !markMap.ContainsKey(x.Id));
+                    var pct = markedCount > 0 ? (double)(presentCount + lateCount) / markedCount : (double?)null;
+
+                    <details class="class-card" open>
+                        <summary class="class-card__summary">
+                            <span class="code">@sec.SectionCode</span>
+                            <strong>@Subject(sec.CourseId)</strong>
+                            <span class="muted">· @TermName(sec.TermId) · @TeacherName(sec.Id)</span>
+                            @if (pct.HasValue)
+                            {
+                                <span class="badge @(pct.Value >= 0.8 ? "badge--success" : "badge--error")">Chuyên cần @pct.Value.ToString("P0")</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--muted">Chưa có buổi điểm danh</span>
+                            }
+                            <span class="badge badge--muted">Có mặt: @presentCount · Muộn: @lateCount · Phép: @excusedCount · Vắng: @absentCount · Chưa ĐD: @unMarkedCount</span>
+                        </summary>
+                        <div class="class-card__body">
+                            @if (secSess.Count == 0)
+                            {
+                                <p class="empty">Lớp này chưa có buổi học cụ thể được xếp lịch (VD: lớp đăng ký sớm kỳ tới).</p>
+                            }
+                            else
+                            {
+                                <div class="table-scroll">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Buổi</th>
+                                                <th scope="col">Ngày &amp; Giờ (24h)</th>
+                                                <th scope="col">Phòng</th>
+                                                <th scope="col">Giảng viên</th>
+                                                <th scope="col">Trạng thái điểm danh</th>
+                                                <th scope="col">Ghi chú</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody data-expand-list="6" data-expand-step="10" data-expand-unit="buổi" data-expand-head="0">
+                                        @{ var idx = 0; }
+                                        @foreach (var sess in secSess)
+                                        {
+                                            idx++;
+                                            markMap.TryGetValue(sess.Id, out var mk);
+                                            var isLive = sess.Status == ClassSessionStatus.Scheduled && sess.Day == todayVn && timeVn >= sess.From && timeVn <= sess.Until;
+                                            <tr>
+                                                <td><span class="code">#@idx</span></td>
+                                                <td class="who__name">@sess.Day.ToString("dd/MM/yyyy") · @sess.From.ToString("HH:mm")–@sess.Until.ToString("HH:mm")</td>
+                                                <td>@(string.IsNullOrWhiteSpace(sess.Room) ? "—" : sess.Room)</td>
+                                                <td class="muted">
+                                                    @(sess.SubstituteInstructorId.HasValue ? $"{TeacherNameById(sess.SubstituteInstructorId)} (Dạy thay)" : TeacherName(sec.Id))
+                                                </td>
+                                                <td>
+                                                    @if (sess.Status == ClassSessionStatus.Cancelled)
+                                                    {
+                                                        <span class="badge badge--error">@SessionLabel(sess)</span>
+                                                    }
+                                                    else if (mk is not null)
+                                                    {
+                                                        <span class="badge @MarkBadge(mk.Status)">@(mk.Status == "Present" ? "Đã điểm danh (Có mặt)" : MarkLabel(mk.Status))</span>
+                                                    }
+                                                    else if (isLive)
+                                                    {
+                                                        <span class="badge badge--warning">Đang diễn ra (Chờ GV điểm danh)</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge badge--muted">Chưa điểm danh</span>
+                                                    }
+                                                </td>
+                                                <td class="muted">
+                                                    @(mk is not null && !string.IsNullOrWhiteSpace(mk.Note)
+                                                        ? mk.Note
+                                                        : !string.IsNullOrWhiteSpace(sess.ChangeReason) ? sess.ChangeReason : "—")
+                                                </td>
+                                            </tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </details>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="card m-nolift" id="bang-diem-sv" aria-labelledby="sv-grade-h">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Bảng điểm học tập · Điểm do Giảng viên phụ trách chấm và công bố</span>
+                <h2 id="sv-grade-h">Bảng điểm các học kỳ</h2>
+            </div>
+        </div>
+        @if (!Model.Roster.Any())
+        {
+            <p class="empty">Chưa có dữ liệu môn học.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Học kỳ</th>
+                            <th scope="col">Lớp / Môn học</th>
+                            <th scope="col">Đầu điểm đã công bố</th>
+                            <th scope="col" class="num">Tổng kết</th>
+                            <th scope="col">Kết quả</th>
+                        </tr>
+                    </thead>
+                    <tbody data-expand-list="8" data-expand-step="10" data-expand-unit="môn học">
+                    @foreach (var sec in orderedSections)
+                    {
+                        var r = Model.Roster.FirstOrDefault(x => x.ClassSectionId == sec.Id && x.StudentId == Model.MyStudentId.Value);
+                        if (r is null) continue;
+                        var secAssess = Model.Assessments.Where(a => a.SectionId == sec.Id).ToList();
+                        var compIds = secAssess.Select(a => a.Id).ToHashSet();
+                        var rGrades = Model.Grades.Where(g => g.SectionEnrollmentId == r.Id && compIds.Contains(g.AssessmentId)).ToList();
+                        var complete = secAssess.Count > 0 && secAssess.Sum(a => a.Weight) == 100 && rGrades.Count == secAssess.Count && rGrades.All(g => g.State == "Published");
+                        var finalScore = complete ? rGrades.Sum(g => g.Score * secAssess.First(a => a.Id == g.AssessmentId).Weight / 100.0) : (double?)null;
+                        <tr>
+                            <td class="muted">@TermName(sec.TermId)</td>
+                            <td>
+                                <span class="code">@sec.SectionCode</span>
+                                <strong style="margin-left:6px">@Subject(sec.CourseId)</strong>
+                                @if (!string.IsNullOrWhiteSpace(r.Notes))
+                                {
+                                    <span class="who__sub">@r.Notes</span>
+                                }
+                            </td>
+                            <td>
+                                @if (rGrades.Count == 0)
+                                {
+                                    <span class="muted">Chưa công bố điểm</span>
+                                }
+                                else
+                                {
+                                    @foreach (var g in rGrades)
+                                    {
+                                        var a = secAssess.First(x => x.Id == g.AssessmentId);
+                                        <div class="t-small">@a.Name (@a.Weight%): <strong>@g.Score.ToString("0.##")</strong></div>
+                                    }
+                                }
+                            </td>
+                            <td class="num"><strong>@(finalScore.HasValue ? finalScore.Value.ToString("0.00") : "—")</strong></td>
+                            <td>
+                                @if (finalScore.HasValue)
+                                {
+                                    <span class="badge @(finalScore.Value >= 5.0 ? "badge--success" : "badge--error")">
+                                        @(finalScore.Value >= 5.0 ? "Đạt (Pass)" : "Chưa đạt (Phải học lại)")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge--muted">Đang học / Chờ thi cuối kỳ</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@if (Model.Teacher)
+{
+    <section class="card m-nolift" id="diem-danh-gv" aria-labelledby="att-gv-h">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Quy định điểm danh thời gian thực · Hiện tại: @vnNow.ToString("HH:mm dd/MM/yyyy") (GMT+7)</span>
+                <h2 id="att-gv-h">Điểm danh theo lớp giảng viên phụ trách</h2>
+            </div>
+        </div>
+        <p class="muted" style="margin-bottom: var(--s-4)">
+            Ấn vào từng lớp bạn đang dạy (hoặc buổi được phân công dạy thay) để mở bảng điểm danh. <strong>Chỉ được bấm Lưu điểm danh đúng trong khung giờ buổi học; hết giờ hệ thống tự khóa.</strong>
+        </p>
+
+        @if (!orderedSections.Any())
+        {
+            <p class="empty">Bạn chưa có lớp nào được phân công.</p>
+        }
+        else
+        {
+            <div class="stack-panels">
+            @foreach (var sec in orderedSections.Where(s => !s.Locked))
+            {
+                var secRoster = Model.Roster.Where(r => r.ClassSectionId == sec.Id && r.Status == SectionEnrollmentStatus.Active).ToList();
+                var secSessions = Model.Sessions
+                    .Where(x => x.SectionId == sec.Id && x.Status != ClassSessionStatus.Cancelled)
+                    .OrderBy(x => x.Day)
+                    .ThenBy(x => x.From)
+                    .ToList();
+                var hasLiveSession = secSessions.Any(x => x.Day == todayVn && timeVn >= x.From && timeVn <= x.Until);
+                <details class="class-card" id="att-sec-@sec.Id" open="@hasLiveSession">
+                    <summary class="class-card__summary">
+                        <div class="class-card__title">
+                            <span class="code">@sec.SectionCode</span>
+                            <strong>@Subject(sec.CourseId)</strong>
+                            <span class="muted">· @TermName(sec.TermId)</span>
+                        </div>
+                        <div class="class-card__meta">
+                            <span class="badge badge--muted">@secRoster.Count sinh viên · @secSessions.Count buổi</span>
+                            <span class="badge @(hasLiveSession ? "badge--success" : "badge--muted")">
+                                @(hasLiveSession ? "Đang có buổi mở điểm danh!" : "Ấn để xem lịch theo ngày/giờ")
+                            </span>
+                        </div>
+                    </summary>
+
+                    <div class="class-card__body">
+                        @if (secSessions.Count == 0)
+                        {
+                            <p class="empty">Lớp chưa có buổi học khả dụng.</p>
+                        }
+                        else
+                        {
+                            <div class="stack-panels">
+                            @foreach (var sess in secSessions)
+                            {
+                                var isLive = sess.Day == todayVn && timeVn >= sess.From && timeVn <= sess.Until;
+                                var isUpcoming = sess.Day > todayVn || (sess.Day == todayVn && timeVn < sess.From);
+                                var isExpired = !isLive && !isUpcoming;
+                                var minsLeft = isLive ? Math.Max(1, (int)(sess.Until.ToTimeSpan() - timeVn.ToTimeSpan()).TotalMinutes) : 0;
+                                var sessMarks = Model.Marks.Where(m => m.SessionId == sess.Id).ToDictionary(m => m.SectionEnrollmentId);
+
+                                <div class="card m-nolift" style="border: 1px solid @(isLive ? "#86c7a7" : "var(--line)")">
+                                    <div class="card__head" style="margin-bottom: var(--s-3)">
+                                        <div>
+                                            <strong>@sess.Day.ToString("dddd, dd/MM/yyyy", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) · @sess.From.ToString("HH:mm")–@sess.Until.ToString("HH:mm")</strong>
+                                            <span class="muted"> · Phòng @sess.Room</span>
+                                            @if (sess.SubstituteInstructorId.HasValue)
+                                            {
+                                                <span class="badge badge--warning" style="margin-left: 6px">Dạy thay: @TeacherNameById(sess.SubstituteInstructorId)</span>
+                                            }
+                                        </div>
+                                        <span class="badge @(isLive ? "badge--success" : isUpcoming ? "badge--muted" : "badge--error")">
+                                            @(isLive ? $"Đang mở điểm danh · còn {minsLeft} phút" : isUpcoming ? $"Chưa tới giờ (mở lúc {sess.From:HH:mm})" : $"Đã hết giờ ({sess.Until:HH:mm}) — Khóa")
+                                        </span>
+                                    </div>
+
+                                    @if (secRoster.Count == 0)
+                                    {
+                                        <p class="muted t-small">Chưa có sinh viên trong lớp.</p>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="SaveClassAttendance" method="post">
+                                            <input type="hidden" name="sectionId" value="@sec.Id" />
+                                            <input type="hidden" name="sessionId" value="@sess.Id" />
+                                            <div class="table-scroll">
+                                                <table class="data-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th scope="col">Mã SV</th>
+                                                            <th scope="col">Họ và tên</th>
+                                                            <th scope="col">Trạng thái</th>
+                                                            <th scope="col">Ghi chú</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                    @foreach (var r in secRoster)
+                                                    {
+                                                        sessMarks.TryGetValue(r.Id, out var existing);
+                                                        var curSt = existing?.Status ?? "Present";
+                                                        <tr>
+                                                            <td><span class="code">@StudentCode(r.StudentId)</span></td>
+                                                            <td class="who__name">@StudentName(r.StudentId)</td>
+                                                            <td>
+                                                                <select name="statuses[@r.StudentId]" disabled="@(!isLive)">
+                                                                    <option value="Present" selected="@(curSt == "Present")">Có mặt</option>
+                                                                    <option value="Late" selected="@(curSt == "Late")">Muộn</option>
+                                                                    <option value="Absent" selected="@(curSt == "Absent")">Vắng</option>
+                                                                    <option value="Excused" selected="@(curSt == "Excused")">Có phép</option>
+                                                                </select>
+                                                            </td>
+                                                            <td>
+                                                                <input type="text" name="notes[@r.StudentId]" value="@(existing?.Note ?? "")" placeholder="Ghi chú (tùy chọn)" disabled="@(!isLive)" />
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            <div class="btn-row" style="margin-top: var(--s-3)">
+                                                @if (isLive)
+                                                {
+                                                    <button class="btn btn--primary btn--sm" type="submit">Lưu điểm danh buổi học (đúng giờ)</button>
+                                                }
+                                                else
+                                                {
+                                                    <button class="btn btn--secondary btn--sm" type="button" disabled>
+                                                        @(isExpired ? "Đã hết giờ — Không thể điểm danh" : "Chưa tới giờ học — Chưa mở điểm danh")
+                                                    </button>
+                                                }
+                                            </div>
+                                        </form>
+                                    }
+                                </div>
+                            }
+                            </div>
+                        }
+                    </div>
+                </details>
+            }
+            </div>
+        }
+    </section>
+}
+
+@if (progressionReports.Count > 0)
+{
+    <section class="card m-nolift" id="tien-do" aria-labelledby="prog-h">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Quy chế Pass &ge; 5.0 · Chưa đạt học lại cùng lớp dưới (miễn môn đã đạt) · Hỗ trợ Học vượt</span>
+                <h2 id="prog-h">@(Model.MyStudentId.HasValue ? "Tiến độ xét lên lớp, học lại & đăng ký học vượt của bạn" : "Theo dõi xét lên lớp, học lại & học vượt sinh viên")</h2>
+            </div>
+        </div>
+
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Sinh viên</th>
+                        <th scope="col">Trạng thái xét lên lớp</th>
+                        <th scope="col">Môn đã đạt (miễn học lại)</th>
+                        <th scope="col">Môn chưa đạt (&lt; 5.0 · học lại lớp dưới)</th>
+                        <th scope="col">Đang học / Học vượt</th>
+                    </tr>
+                </thead>
+                <tbody data-expand-list="6" data-expand-step="12" data-expand-unit="sinh viên">
+                @foreach (var pr in progressionReports)
+                {
+                    <tr>
+                        <td>
+                            <span class="code">@pr.StudentCode</span>
+                            <span class="who__name" style="margin-left: 6px">@pr.FullName</span>
+                            @if (pr.CumulativeGpa.HasValue)
+                            {
+                                <span class="who__sub">Điểm TB tích lũy: @pr.CumulativeGpa.Value.ToString("0.00")</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge @(pr.ProgressionState == "HeldBack" ? "badge--error" : pr.ProgressionState == "EligibleForPromotion" ? "badge--success" : "badge--muted")">
+                                @pr.ProgressionLabel
+                            </span>
+                            <span class="who__sub" style="white-space: normal; max-width: 30ch">@pr.Explanation</span>
+                        </td>
+                        <td>
+                            @if (pr.PassedCourses.Count == 0)
+                            {
+                                <span class="muted">—</span>
+                            }
+                            else
+                            {
+                                <div class="chips">
+                                    @foreach (var p in pr.PassedCourses)
+                                    {
+                                        <span class="badge badge--success">@p.CourseCode (@p.FinalScore.ToString("0.0"))</span>
+                                    }
+                                </div>
+                            }
+                        </td>
+                        <td>
+                            @if (pr.UnresolvedFailedCourses.Count == 0)
+                            {
+                                <span class="badge badge--muted">Không nợ môn</span>
+                            }
+                            else
+                            {
+                                @foreach (var f in pr.UnresolvedFailedCourses)
+                                {
+                                    <div class="t-small">
+                                        <span class="badge badge--error">@f.CourseCode (@f.FinalScore.ToString("0.0"))</span>
+                                        @if (f.IsCurrentlyRetaking)
+                                        {
+                                            <span class="muted"> → Đang học lại tại <strong>@f.RetakeSectionCode</strong></span>
+                                        }
+                                        else
+                                        {
+                                            <span class="muted"> → Chưa xếp lớp học lại</span>
+                                        }
+                                    </div>
+                                }
+                            }
+                        </td>
+                        <td>
+                            @if (pr.AcceleratedClassCodes.Count > 0)
+                            {
+                                <div class="t-small"><span class="badge badge--accent">Học vượt: @string.Join(", ", pr.AcceleratedClassCodes)</span></div>
+                            }
+                            <span class="who__sub">@(pr.CurrentClassCodes.Count > 0 ? string.Join(", ", pr.CurrentClassCodes) : "—")</span>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (Model.Staff)
+{
+    <section class="card m-nolift" id="bao-cao" aria-labelledby="report-h">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Báo cáo đào tạo · Điểm thành phần &amp; công bố do Giảng viên trực tiếp chấm</span>
+                <h2 id="report-h">Tổng hợp theo lớp (@orderedSections.Count lớp)</h2>
+            </div>
+        </div>
+        @if (!orderedSections.Any())
+        {
+            <p class="empty">Không có lớp nào khớp bộ lọc.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Lớp / Môn</th>
+                            <th scope="col">Học kỳ</th>
+                            <th scope="col">Giảng viên</th>
+                            <th scope="col" class="num">Sĩ số</th>
+                            <th scope="col" class="num">Chuyên cần</th>
+                            <th scope="col" class="num">Điểm TB (công bố)</th>
+                            <th scope="col" class="num">Lịch thi</th>
+                            <th scope="col">Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody data-expand-list="6" data-expand-step="12" data-expand-unit="lớp">
+                    @foreach (var sec in orderedSections)
+                    {
+                        var secRoster = Model.Roster.Where(r => r.ClassSectionId == sec.Id).ToList();
+                        var secSessionIds = Model.Sessions.Where(s => s.SectionId == sec.Id).Select(s => s.Id).ToHashSet();
+                        var secMarks = Model.Marks.Where(m => secSessionIds.Contains(m.SessionId)).ToList();
+                        var attRate = secMarks.Count == 0 ? (double?)null : (double)secMarks.Count(m => m.Status == "Present" || m.Status == "Late") / secMarks.Count;
+
+                        var secAssessments = Model.Assessments.Where(a => a.SectionId == sec.Id).ToList();
+                        var totalWeight = secAssessments.Sum(a => a.Weight);
+                        var secAssessmentMap = secAssessments.ToDictionary(a => a.Id, a => a.Weight);
+                        var publishedFinals = new List<double>();
+                        if (totalWeight == 100 && secAssessments.Count > 0)
+                        {
+                            foreach (var r in secRoster)
+                            {
+                                var stGrades = Model.Grades.Where(g => g.SectionEnrollmentId == r.Id && secAssessmentMap.ContainsKey(g.AssessmentId) && g.State == "Published").ToList();
+                                if (stGrades.Count == secAssessments.Count)
+                                {
+                                    publishedFinals.Add(stGrades.Sum(g => g.Score * secAssessmentMap[g.AssessmentId] / 100.0));
+                                }
+                            }
+                        }
+                        var secExams = Model.Exams.Count(e => e.SectionId == sec.Id);
+                        var isClosed = sec.Locked || (termMap.TryGetValue(sec.TermId, out var tObj) && tObj.Closed);
+                        var activeCount = secRoster.Count(r => r.Status == SectionEnrollmentStatus.Active || r.Status == SectionEnrollmentStatus.Completed);
+                        var isFull = !isClosed && activeCount >= sec.Capacity;
+                        <tr>
+                            <td>
+                                <span class="code">@sec.SectionCode</span>
+                                <span class="who__name" style="margin-left: var(--s-2)">@Subject(sec.CourseId)</span>
+                            </td>
+                            <td class="muted">@TermName(sec.TermId)</td>
+                            <td class="muted">@TeacherName(sec.Id)</td>
+                            <td class="num">@activeCount / @sec.Capacity</td>
+                            <td class="num">@(attRate.HasValue ? attRate.Value.ToString("P0") : "—")</td>
+                            <td class="num">@(publishedFinals.Count > 0 ? $"{publishedFinals.Average():0.00} ({publishedFinals.Count} SV)" : "—")</td>
+                            <td class="num">@secExams</td>
+                            <td><span class="badge @(isClosed ? "badge--muted" : isFull ? "badge--warning" : "badge--accent")">@(isClosed ? "Hoàn tất / Khóa" : isFull ? "Đủ sĩ số" : "Đang mở")</span></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+<section class="card m-nolift" id="lop" aria-labelledby="lop-h">
+    <div class="card__head">
+        <div>
+            <span class="t-label">Chi tiết từng lớp</span>
+            <h2 id="lop-h">Danh sách lớp, chuyên cần và kết quả</h2>
+        </div>
+    </div>
+    @if (!orderedSections.Any())
+    {
+        <p class="empty">@(Model.MyStudentId.HasValue ? "Chưa được xếp lớp" : "Chưa có lớp nào.")</p>
+    }
+    else
+    {
+        <div data-expand-list="6" data-expand-step="10" data-expand-unit="lớp">
+        @foreach (var s in orderedSections)
+    {
+        var secRoster = Model.Roster.Where(x => x.ClassSectionId == s.Id).ToList();
+        var componentIds = Model.Assessments.Where(x => x.SectionId == s.Id).Select(x => x.Id).ToArray();
+        var secSessions = Model.Sessions.Where(x => x.SectionId == s.Id).ToList();
+        var sessionIds = secSessions.Select(x => x.Id).ToArray();
+        var secLocked = s.Locked || (termMap.TryGetValue(s.TermId, out var tObj) && tObj.Closed);
+        var activeCount = secRoster.Count(r => r.Status == SectionEnrollmentStatus.Active || r.Status == SectionEnrollmentStatus.Completed);
+        var secFull = !secLocked && activeCount >= s.Capacity;
+        <details style="padding: var(--s-3) 0; border-bottom: 1px solid var(--line)">
+            <summary style="cursor:pointer; display:flex; flex-wrap:wrap; gap:var(--s-2); align-items:center">
+                <span class="code">@s.SectionCode</span>
+                <strong>@Subject(s.CourseId)</strong>
+                <span class="muted">· @TermName(s.TermId) · @TeacherName(s.Id)</span>
+                @if (Model.Staff || Model.Teacher)
+                {
+                    <span class="badge badge--muted">@activeCount / @s.Capacity SV</span>
+                }
+                <span class="badge @(secLocked ? "badge--muted" : secFull ? "badge--warning" : "badge--accent")">@(secLocked ? "Hoàn tất / Khóa" : secFull ? "Đủ sĩ số" : "Đang mở")</span>
+            </summary>
+            <div style="margin-top: var(--s-4)">
+                @if (secRoster.Count == 0)
+                {
+                    <p class="empty">Chưa có sinh viên ghi danh vào lớp này.</p>
+                }
+                else
+                {
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Sinh viên</th>
+                                    <th scope="col">Chuyên cần</th>
+                                    <th scope="col">Chi tiết điểm danh</th>
+                                    <th scope="col">Điểm thành phần &amp; tổng kết (GV chấm)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var r in secRoster)
+                            {
+                                var grades = Model.Grades.Where(x => x.SectionEnrollmentId == r.Id && componentIds.Contains(x.AssessmentId)).ToList();
+                                var marks = Model.Marks.Where(x => x.SectionEnrollmentId == r.Id && sessionIds.Contains(x.SessionId)).ToList();
+                                var rateText = marks.Count == 0 ? "Chưa điểm danh" : ((double)marks.Count(x => x.Status == "Present" || x.Status == "Late") / marks.Count).ToString("P0");
+                                <tr>
+                                    <td>
+                                        <span class="who__name">@StudentName(r.StudentId)</span>
+                                        @if (!string.IsNullOrWhiteSpace(r.Notes))
+                                        {
+                                            <span class="who__sub">@r.Notes</span>
+                                        }
+                                    </td>
+                                    <td><span class="badge badge--muted">@rateText</span></td>
+                                    <td>
+                                        @if (marks.Count == 0)
+                                        {
+                                            <span class="muted">—</span>
+                                        }
+                                        else
+                                        {
+                                            foreach (var a in marks)
+                                            {
+                                                var sess = secSessions.FirstOrDefault(x => x.Id == a.SessionId);
+                                                <div class="t-small">@(sess?.Day.ToString("dd/MM/yyyy")) · <strong>@MarkLabel(a.Status)</strong>@(string.IsNullOrWhiteSpace(a.Note) ? "" : $" — {a.Note}")</div>
+                                            }
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (grades.Count == 0)
+                                        {
+                                            <span class="muted">@(Model.Staff || Model.Teacher ? "Chưa nhập điểm" : "Chưa công bố điểm")</span>
+                                        }
+                                        else
+                                        {
+                                            foreach (var g in grades)
+                                            {
+                                                var a = Model.Assessments.First(x => x.Id == g.AssessmentId);
+                                                <div class="t-small">@a.Name (@a.Weight%): <strong>@g.Score.ToString("0.##")</strong> <span class="badge badge--muted">@StateLabel(g.State)</span>@(string.IsNullOrWhiteSpace(g.Feedback) ? "" : $" · {g.Feedback}")</div>
+                                            }
+                                            if (grades.All(x => x.State == "Published") && grades.Sum(g => Model.Assessments.First(a => a.Id == g.AssessmentId).Weight) == 100)
+                                            {
+                                                var finalAvg = grades.Sum(g => g.Score * Model.Assessments.First(a => a.Id == g.AssessmentId).Weight / 100.0);
+                                                <div style="margin-top: var(--s-2)">
+                                                    <span class="badge @(finalAvg >= 5.0 ? "badge--success" : "badge--error")">
+                                                        Tổng kết: @finalAvg.ToString("0.00") — @(finalAvg >= 5.0 ? "Đạt (Pass)" : "Chưa đạt (Fail)")
+                                                    </span>
+                                                </div>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </details>
+    }
+        </div>
+    }
+</section>
+
+<section class="card m-nolift" id="thi" aria-labelledby="thi-h">
+    <div class="card__head">
+        <div>
+            <span class="t-label">@(Model.MyStudentId.HasValue ? "Chỉ hiển thị lịch thi các lớp bạn đang ghi danh học" : "Lịch thi các lớp trong phạm vi phụ trách")</span>
+            <h2 id="thi-h">Lịch thi (khung 24h)</h2>
+        </div>
+    </div>
+    @if (!Model.Exams.Any())
+    {
+        <p class="empty">Chưa có lịch thi nào cho các lớp đang học.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Lớp / Môn học</th>
+                        <th scope="col">Học kỳ</th>
+                        <th scope="col">Thời gian thi (24h)</th>
+                        <th scope="col">Phòng</th>
+                        <th scope="col">Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody data-expand-list="6" data-expand-step="10" data-expand-unit="lịch thi">
+                @foreach (var e in Model.Exams)
+                {
+                    var exSec = Model.Sections.FirstOrDefault(x => x.Id == e.SectionId);
+                    <tr>
+                        <td>
+                            <span class="code">@SectionCode(e.SectionId)</span>
+                            @if (exSec is not null)
+                            {
+                                <span class="who__name" style="margin-left:6px">@Subject(exSec.CourseId)</span>
+                            }
+                        </td>
+                        <td class="muted">@(exSec is not null ? TermName(exSec.TermId) : "—")</td>
+                        <td class="who__name">@e.Starts.ToString("dd/MM/yyyy HH:mm") – @e.Ends.ToString("HH:mm")</td>
+                        <td>@e.Room</td>
+                        <td class="muted">@(string.IsNullOrWhiteSpace(e.Note) ? "—" : e.Note)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="card m-nolift" id="yeu-cau" aria-labelledby="yc-h">
+    <div class="card__head">
+        <div>
+            <span class="t-label">Thời hạn gửi yêu cầu điểm danh: @Model.AttendanceRequestDays ngày@(Model.Teacher && !Model.Staff ? " · Giảng viên chỉ xử lý yêu cầu điểm danh, điểm & phản hồi giảng dạy của lớp mình phụ trách" : "")</span>
+            <h2 id="yc-h">Yêu cầu học vụ &amp; Phản hồi</h2>
+        </div>
+    </div>
+
+    @if (Model.Staff || Model.Teacher)
+    {
+        <div style="margin-bottom: var(--s-5)">
+            <h3 style="font-size:1rem; margin:0 0 var(--s-3)">
+                @(Model.Staff
+                    ? $"Hộp thư chờ Phòng đào tạo xử lý ({actionablePending.Count}) — Yêu cầu điểm danh/điểm/phản hồi giảng dạy đã tự động chuyển về Giảng viên phụ trách"
+                    : $"Hộp thư yêu cầu sinh viên gửi cho Giảng viên ({actionablePending.Count})")
+            </h3>
+            @if (actionablePending.Count == 0)
+            {
+                <p class="muted" style="margin:0">
+                    @(Model.Staff
+                        ? "Hiện không có yêu cầu hành chính nào đang chờ Phòng đào tạo phê duyệt."
+                        : "Hiện không có yêu cầu điểm danh, kiểm tra điểm hay phản hồi giảng dạy nào chờ xử lý.")
+                </p>
+            }
+            else
+            {
+                <div class="stack-panels">
+                    @foreach (var r in actionablePending)
+                    {
+                        var rSec = Model.Sections.FirstOrDefault(x => x.Id == r.SectionId);
+                        <div style="padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-soft, transparent)">
+                            <div style="display:flex; flex-wrap:wrap; gap:var(--s-2); align-items:center; margin-bottom: var(--s-2)">
+                                <span class="code">#@r.Id</span>
+                                <span class="badge badge--accent">@KindLabel(r.Kind)</span>
+                                <span class="code">@SectionCode(r.SectionId)</span>
+                                @if (rSec is not null)
+                                {
+                                    <strong>@Subject(rSec.CourseId)</strong>
+                                }
+                                <span class="muted">· Người gửi: <strong>@ActorLabel(r.UserId)</strong></span>
+                            </div>
+                            <p style="margin:0 0 var(--s-3)">@r.Reason</p>
+                            @if (!string.IsNullOrWhiteSpace(r.Reply))
+                            {
+                                <p class="t-small muted" style="margin:0 0 var(--s-3)">Phản hồi trước đó: @r.Reply</p>
+                            }
+                            <form asp-action="Save" method="post" class="form" style="display:flex; flex-wrap:wrap; gap:var(--s-2); align-items:center">
+                                <input type="hidden" name="SectionId" value="@r.SectionId" />
+                                <input type="hidden" name="RequestId" value="@r.Id" />
+                                <input name="Note" type="text" required style="flex:1 1 260px"
+                                       placeholder="@(Model.Staff ? "Nhập ghi chú phản hồi hoặc lý do phê duyệt / từ chối..." : "Nhập phản hồi / kết quả giải quyết của giảng viên...")" />
+                                <div class="btn-row">
+                                    <button type="submit" name="Action" value="approve" class="btn btn--primary btn--sm">@(Model.Staff ? "Phê duyệt" : "Chấp nhận & Giải quyết")</button>
+                                    <button type="submit" name="Action" value="reject" class="btn btn--secondary btn--sm is-danger">Từ chối</button>
+                                    <button type="submit" name="Action" value="reply" class="btn btn--secondary btn--sm">Gửi phản hồi</button>
+                                </div>
+                            </form>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    @if (!Model.Requests.Any())
+    {
+        <p class="empty">Chưa có yêu cầu học vụ nào.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Mã</th>
+                        <th scope="col">Người gửi</th>
+                        <th scope="col">Lớp</th>
+                        <th scope="col">Loại yêu cầu</th>
+                        <th scope="col">Nơi xử lý</th>
+                        <th scope="col">Nội dung / Lý do</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col">Phản hồi / Quyết định</th>
+                    </tr>
+                </thead>
+                <tbody data-expand-list="6" data-expand-step="10" data-expand-unit="yêu cầu">
+                @foreach (var r in Model.Requests)
+                {
+                    var isTeacherReq = teacherOwnedKinds.Contains(r.Kind);
+                    <tr>
+                        <td><span class="code">#@r.Id</span></td>
+                        <td class="who__name">@ActorLabel(r.UserId)</td>
+                        <td><span class="code">@SectionCode(r.SectionId)</span></td>
+                        <td>@KindLabel(r.Kind)</td>
+                        <td>
+                            <span class="badge @(isTeacherReq ? "badge--warning" : "badge--muted")">
+                                @(isTeacherReq ? $"GV: {TeacherName(r.SectionId)}" : "Phòng đào tạo")
+                            </span>
+                        </td>
+                        <td>@r.Reason</td>
+                        <td><span class="badge @(r.State == "Approved" ? "badge--success" : r.State == "Rejected" ? "badge--error" : "badge--muted")">@StateLabel(r.State)</span></td>
+                        <td class="muted">@(string.IsNullOrWhiteSpace(r.Reply) ? "—" : r.Reply)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div id="nghiep-vu" class="stack-panels">
+@if (Model.Staff)
+{
+    <details class="card m-nolift">
+        <summary style="cursor:pointer"><strong>Mở học kỳ mới</strong></summary>
+        <form asp-action="Save" method="post" class="form form--3" style="margin-top:var(--s-4)">
+            <input type="hidden" name="Action" value="term" />
+            <div class="field"><label>Tên học kỳ (VD: HK1 2027–2028)</label><input name="Name" type="text" required /></div>
+            <div class="field"><label>Ngày bắt đầu</label><input name="Start" type="date" required /></div>
+            <div class="field"><label>Ngày kết thúc</label><input name="End" type="date" required /></div>
+            <div class="btn-row"><button class="btn btn--primary" type="submit">Mở học kỳ</button></div>
+        </form>
+    </details>
+
+    <details class="card m-nolift">
+        <summary style="cursor:pointer"><strong>Xếp sinh viên vào lớp (tự kiểm tra môn đã Pass / chưa Pass / Học vượt / Trùng lịch)</strong></summary>
+        <form asp-action="Save" method="post" class="form form--3" style="margin-top:var(--s-4)">
+            <input type="hidden" name="Action" value="enroll" />
+            <div class="field"><label>Lớp</label><select name="SectionId" required><option value="">Chọn lớp</option>@foreach (var x in orderedSections.Where(s => !s.Locked)) { var cnt = Model.Roster.Count(r => r.ClassSectionId == x.Id && r.Status == SectionEnrollmentStatus.Active); <option value="@x.Id" disabled="@(cnt >= x.Capacity)">@x.SectionCode — @Subject(x.CourseId) (@cnt/@x.Capacity SV)@(cnt >= x.Capacity ? " · Đủ sĩ số" : "")</option> }</select></div>
+            <div class="field"><label>Sinh viên</label><select name="StudentId" required><option value="">Chọn sinh viên</option>@foreach (var x in Model.Students) { <option value="@x.Id">@x.StudentCode — @x.FullName</option> }</select></div>
+            <div class="field"><label>Ghi chú (ghi "Học vượt" nếu xếp học vượt)</label><input name="Note" type="text" placeholder="VD: Học lại / Học vượt..." /></div>
+            <div class="btn-row"><button class="btn btn--primary" type="submit">Xếp sinh viên vào lớp</button></div>
+        </form>
+    </details>
+
+    <details class="card m-nolift" id="xep-lich" open>
+        <summary style="cursor:pointer"><strong>Xếp lịch học hàng tuần thông minh (khung 24h · tự điền ngày học kỳ &amp; kiểm tra trùng phòng / GV / SV trước khi lưu)</strong></summary>
+        <div style="margin-top:var(--s-4)">
+            <p class="t-small muted" style="margin:0 0 var(--s-3)">
+                <strong>Hướng dẫn 3 bước:</strong> (1) Chọn <strong>Lớp</strong> → hệ thống tự điền ngày bắt đầu/kết thúc học kỳ &amp; hiển thị lịch hiện có; (2) Chọn <strong>Thứ</strong> &amp; bấm <strong>Ca học nhanh (24h)</strong>; (3) Chọn <strong>Phòng học</strong> → hệ thống báo ngay khung giờ trống hay trùng phòng/GV/SV trước khi bấm lưu.
+            </p>
+
+            <div id="schClassInfo" class="notice" style="display:none; margin-bottom: var(--s-3); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md)"></div>
+
+            <div class="btn-row" style="margin-bottom: var(--s-3); flex-wrap:wrap; align-items:center">
+                <span class="t-small muted"><strong>Ca học nhanh (24h):</strong></span>
+                <button type="button" class="btn btn--secondary btn--sm" data-slot-preset="08:00-10:00">Ca 1 (08:00–10:00)</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-slot-preset="10:15-12:15">Ca 2 (10:15–12:15)</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-slot-preset="13:30-15:30">Ca 3 (13:30–15:30)</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-slot-preset="15:45-17:45">Ca 4 (15:45–17:45)</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-slot-preset="18:00-20:00">Ca 5 (18:00–20:00)</button>
+            </div>
+
+            <form asp-action="Save" method="post" class="form form--3" id="smartScheduleForm">
+                <input type="hidden" name="Action" value="schedule" />
+                <div class="field">
+                    <label for="schSection">1. Chọn lớp cần xếp lịch</label>
+                    <select id="schSection" name="SectionId" required>
+                        <option value="">— Chọn lớp đang mở —</option>
+                        @foreach (var x in orderedSections.Where(s => !s.Locked))
+                        {
+                            termMap.TryGetValue(x.TermId, out var tInfo);
+                            var tId = Model.CurrentAssignments.FirstOrDefault(a => a.ClassSectionId == x.Id)?.InstructorId ?? 0;
+                            var secStudIds = Model.Roster.Where(r => r.ClassSectionId == x.Id && r.Status == SectionEnrollmentStatus.Active).Select(r => r.StudentId).ToArray();
+                            var secExistingSlots = openSchedules.Where(sc => sc.SectionId == x.Id)
+                                .Select(sc => $"{WeekdayName(sc.Weekday)} {sc.From:HH:mm}–{sc.Until:HH:mm} ({sc.Room})");
+                            <option value="@x.Id"
+                                    data-code="@x.SectionCode"
+                                    data-term-name="@(tInfo?.Name ?? "")"
+                                    data-term-start="@(tInfo?.Start.ToString("yyyy-MM-dd") ?? "")"
+                                    data-term-end="@(tInfo?.End.ToString("yyyy-MM-dd") ?? "")"
+                                    data-teacher-id="@tId"
+                                    data-teacher-name="@TeacherName(x.Id)"
+                                    data-students="@string.Join(",", secStudIds)"
+                                    data-existing="@string.Join(" · ", secExistingSlots)">
+                                @x.SectionCode — @Subject(x.CourseId) (@(tInfo?.Name ?? ""), @TeacherName(x.Id), @secStudIds.Length SV)
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="schWeekday">2. Thứ trong tuần</label>
+                    <select id="schWeekday" name="Number" required>
+                        <option value="1">Thứ 2</option>
+                        <option value="2">Thứ 3</option>
+                        <option value="3">Thứ 4</option>
+                        <option value="4">Thứ 5</option>
+                        <option value="5">Thứ 6</option>
+                        <option value="6">Thứ 7</option>
+                        <option value="0">Chủ nhật</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="schRoom">3. Phòng học (chọn sẵn hoặc nhập mới)</label>
+                    <input id="schRoom" name="Room" type="text" list="roomCodesList" required placeholder="VD: C301, LAB-IT01..." autocomplete="off" />
+                    <datalist id="roomCodesList">
+                        @foreach (var rc in roomCodes)
+                        {
+                            <option value="@rc"></option>
+                        }
+                    </datalist>
+                </div>
+                <div class="field"><label for="schStart">Từ ngày (tự điền theo học kỳ)</label><input id="schStart" name="Start" type="date" required /></div>
+                <div class="field"><label for="schEnd">Đến ngày (tự điền theo học kỳ)</label><input id="schEnd" name="End" type="date" required /></div>
+                <div class="field"><label>Giờ bắt đầu (24h)</label><partial name="_Time24h" model='("From", "08:00")' /></div>
+                <div class="field"><label>Giờ kết thúc (24h)</label><partial name="_Time24h" model='("Until", "10:00")' /></div>
+                <div class="field" style="grid-column: 1 / -1">
+                    <div id="schConflictBanner" style="display:none; padding: var(--s-3); border-radius: var(--r-md); font-size: .92rem"></div>
+                </div>
+                <div class="btn-row"><button class="btn btn--primary" type="submit" id="schSubmitBtn">Xếp lịch học cho lớp</button></div>
+            </form>
+
+            @if (openSchedules.Count > 0)
+            {
+                <details style="margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--line)">
+                    <summary style="cursor:pointer" class="t-small"><strong>Xem bảng khung giờ các phòng đã xếp theo Thứ 2 → Thứ 7 (@openSchedules.Count khung lịch)</strong></summary>
+                    <div class="table-scroll" style="margin-top: var(--s-3)">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Thứ</th>
+                                    <th scope="col">Khung giờ (24h)</th>
+                                    <th scope="col">Phòng</th>
+                                    <th scope="col">Lớp &amp; Môn học</th>
+                                    <th scope="col">Giảng viên</th>
+                                    <th scope="col">Học kỳ</th>
+                                </tr>
+                            </thead>
+                            <tbody data-expand-list="8" data-expand-step="15" data-expand-unit="khung lịch" data-expand-head="0">
+                            @foreach (var sc in openSchedules)
+                            {
+                                var scSec = Model.Sections.FirstOrDefault(s => s.Id == sc.SectionId);
+                                <tr>
+                                    <td class="who__name">@WeekdayName(sc.Weekday)</td>
+                                    <td><span class="code">@sc.From.ToString("HH:mm")–@sc.Until.ToString("HH:mm")</span></td>
+                                    <td><span class="badge badge--muted">@sc.Room</span></td>
+                                    <td>
+                                        <span class="code">@(scSec?.SectionCode ?? $"#{sc.SectionId}")</span>
+                                        @if (scSec is not null) { <span style="margin-left:6px">@Subject(scSec.CourseId)</span> }
+                                    </td>
+                                    <td class="muted">@TeacherName(sc.SectionId)</td>
+                                    <td class="muted">@(scSec is not null ? TermName(scSec.TermId) : "—")</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            }
+        </div>
+    </details>
+
+    <details class="card m-nolift">
+        <summary style="cursor:pointer"><strong>Xếp lịch thi (khung 24h)</strong></summary>
+        <form asp-action="Save" method="post" class="form form--3" style="margin-top:var(--s-4)">
+            <input type="hidden" name="Action" value="exam" />
+            <div class="field"><label>Lớp</label><select name="SectionId" required><option value="">Chọn lớp</option>@foreach (var x in orderedSections.Where(s => !s.Locked)) { <option value="@x.Id">@x.SectionCode</option> }</select></div>
+            <div class="field"><label>Ngày thi</label><input name="Start" type="date" required /></div>
+            <div class="field"><label>Giờ bắt đầu (24h)</label><partial name="_Time24h" model='("From", "08:00")' /></div>
+            <div class="field"><label>Giờ kết thúc (24h)</label><partial name="_Time24h" model='("Until", "10:00")' /></div>
+            <div class="field"><label>Phòng thi</label><input name="Room" type="text" required /></div>
+            <div class="field"><label>Ghi chú</label><input name="Note" type="text" placeholder="Thi cuối kỳ / vấn đáp..." /></div>
+            <div class="btn-row"><button class="btn btn--primary" type="submit">Xếp lịch thi</button></div>
+        </form>
+    </details>
+
+    <details class="card m-nolift">
+        <summary style="cursor:pointer"><strong>Xử lý tình huống thực tế: Dạy thay · Đổi lịch (GV bận) · Nghỉ lễ · Biến cố bất ngờ</strong></summary>
+        <div class="stack-panels" style="margin-top:var(--s-4)">
+            <form asp-action="Save" method="post" class="form form--3">
+                <input type="hidden" name="Action" value="substitute_session" />
+                <div class="field"><label>Lớp (Dạy thay)</label><select name="SectionId" required><option value="">Chọn lớp</option>@foreach (var x in orderedSections.Where(s => !s.Locked)) { <option value="@x.Id">@x.SectionCode</option> }</select></div>
+                <div class="field"><label>Buổi học</label><select name="SessionId" required><option value="">Chọn buổi học</option>@foreach (var x in Model.Sessions.Where(s => s.Status == ClassSessionStatus.Scheduled)) { <option value="@x.Id">@x.Day.ToString("dd/MM/yyyy") · @SectionCode(x.SectionId) · @x.From.ToString("HH:mm")–@x.Until.ToString("HH:mm")</option> }</select></div>
+                <div class="field"><label>Giảng viên dạy thay</label><select name="InstructorId" required><option value="">Chọn GV dạy thay</option>@foreach (var gv in Model.Teachers) { <option value="@gv.Id">@gv.FullName — @gv.Department</option> }</select></div>
+                <div class="field"><label>Lý do dạy thay</label><input name="Note" type="text" required placeholder="VD: GV chính đi công tác / ốm..." /></div>
+                <div class="btn-row" style="align-items:flex-end"><button class="btn btn--primary" type="submit">Phân công dạy thay</button></div>
+            </form>
+
+            <form asp-action="Save" method="post" class="form form--3" style="padding-top: var(--s-4); border-top: 1px solid var(--line)">
+                <input type="hidden" name="Action" value="reschedule_session" />
+                <div class="field"><label>Lớp (Đổi lịch buổi học)</label><select name="SectionId" required><option value="">Chọn lớp</option>@foreach (var x in orderedSections.Where(s => !s.Locked)) { <option value="@x.Id">@x.SectionCode</option> }</select></div>
+                <div class="field"><label>Buổi học cần dời</label><select name="SessionId" required><option value="">Chọn buổi học</option>@foreach (var x in Model.Sessions) { <option value="@x.Id">@x.Day.ToString("dd/MM/yyyy") · @SectionCode(x.SectionId) · @x.From.ToString("HH:mm")</option> }</select></div>
+                <div class="field"><label>Ngày học mới</label><input name="Start" type="date" required /></div>
+                <div class="field"><label>Giờ bắt đầu mới (24h)</label><partial name="_Time24h" model='("From", "14:00")' /></div>
+                <div class="field"><label>Giờ kết thúc mới (24h)</label><partial name="_Time24h" model='("Until", "16:00")' /></div>
+                <div class="field"><label>Phòng mới</label><input name="Room" type="text" required placeholder="VD: C302" /></div>
+                <div class="field"><label>Lý do đổi lịch</label><input name="Note" type="text" required placeholder="VD: GV bận công tác / đổi lịch học bù..." /></div>
+                <div class="btn-row" style="align-items:flex-end"><button class="btn btn--secondary" type="submit">Đổi lịch buổi học</button></div>
+            </form>
+
+            <form asp-action="Save" method="post" class="form form--3" style="padding-top: var(--s-4); border-top: 1px solid var(--line)">
+                <input type="hidden" name="Action" value="cancel_session" />
+                <div class="field"><label>Lớp (Nghỉ lễ / Biến cố)</label><select name="SectionId" required><option value="">Chọn lớp</option>@foreach (var x in orderedSections.Where(s => !s.Locked)) { <option value="@x.Id">@x.SectionCode</option> }</select></div>
+                <div class="field"><label>Buổi học</label><select name="SessionId" required><option value="">Chọn buổi học</option>@foreach (var x in Model.Sessions) { <option value="@x.Id">@x.Day.ToString("dd/MM/yyyy") · @SectionCode(x.SectionId) · @x.From.ToString("HH:mm") (@SessionLabel(x))</option> }</select></div>
+                <div class="field"><label>Trạng thái mới</label><select name="Status"><option value="@ClassSessionStatus.Cancelled">Tạm nghỉ / Hủy buổi</option><option value="@ClassSessionStatus.Scheduled">Khôi phục lịch học</option></select></div>
+                <div class="field"><label>Phân loại sự cố</label><select name="ChangeType"><option value="@ClassSessionChangeType.Holiday">Nghỉ lễ</option><option value="@ClassSessionChangeType.Emergency">Biến cố bất ngờ</option><option value="@ClassSessionChangeType.Normal">Hủy thông thường</option></select></div>
+                <div class="field"><label>Lý do chi tiết</label><input name="Note" type="text" required placeholder="VD: Nghỉ lễ 30/4 / Mất điện đột xuất..." /></div>
+                <div class="btn-row" style="align-items:flex-end"><button class="btn btn--secondary is-danger" type="submit">Cập nhật buổi học</button></div>
+            </form>
+        </div>
+    </details>
+
+    <details class="card m-nolift">
+        <summary style="cursor:pointer"><strong>Khóa / mở khóa lớp, kết thúc học kỳ và cấu hình quy định</strong></summary>
+        <div class="stack-panels" style="margin-top:var(--s-4)">
+            <form asp-action="Save" method="post" class="form form--3">
+                <input type="hidden" name="Action" value="lock" />
+                <div class="field"><label>Khóa lớp</label><select name="SectionId" required><option value="">Chọn lớp đang mở</option>@foreach (var x in orderedSections.Where(s => !s.Locked)) { <option value="@x.Id">@x.SectionCode</option> }</select></div>
+                <div class="btn-row" style="align-items:flex-end"><button class="btn btn--secondary is-danger" type="submit">Khóa lớp</button></div>
+            </form>
+            <form asp-action="Save" method="post" class="form form--3">
+                <input type="hidden" name="Action" value="unlock" />
+                <div class="field"><label>Mở khóa lớp</label><select name="SectionId" required><option value="">Chọn lớp đã khóa</option>@foreach (var x in orderedSections.Where(s => s.Locked)) { <option value="@x.Id">@x.SectionCode</option> }</select></div>
+                <div class="field"><label>Lý do mở khóa</label><input name="Note" type="text" required /></div>
+                <div class="btn-row" style="align-items:flex-end"><button class="btn btn--secondary" type="submit">Mở khóa lớp</button></div>
+            </form>
+            <form asp-action="Save" method="post" class="form form--3">
+                <input type="hidden" name="Action" value="close" />
+                <div class="field"><label>Kết thúc học kỳ</label><select name="TermId" required><option value="">Chọn học kỳ</option>@foreach (var x in Model.Terms.Where(t => !t.Closed)) { <option value="@x.Id">@x.Name</option> }</select></div>
+                <div class="btn-row" style="align-items:flex-end"><button class="btn btn--secondary is-danger" type="submit">Kết thúc học kỳ</button></div>
+            </form>
+            <form asp-action="Save" method="post" class="form form--3">
+                <input type="hidden" name="Action" value="setting" />
+                <div class="field"><label>Thời hạn gửi yêu cầu điểm danh (ngày)</label><input name="Number" type="number" min="1" max="90" value="@Model.AttendanceRequestDays" required /></div>
+                <div class="btn-row" style="align-items:flex-end"><button class="btn btn--primary" type="submit">Lưu cấu hình</button></div>
+            </form>
+        </div>
+    </details>
+}
+
+@if (Model.Teacher)
+{
+    <details class="card m-nolift" id="cham-diem">
+        <summary style="cursor:pointer"><strong>Chấm điểm &amp; Công bố kết quả (dành riêng cho Giảng viên — tạm thu gọn, ấn để mở khi cần)</strong></summary>
+        <div class="stack-panels" style="margin-top:var(--s-4)">
+            <form asp-action="Save" method="post" class="form form--3">
+                <input type="hidden" name="Action" value="assessment" />
+                <div class="field"><label>Lớp</label><select name="SectionId" required><option value="">Chọn lớp</option>@foreach (var x in orderedSections.Where(s => !s.Locked)) { <option value="@x.Id">@x.SectionCode</option> }</select></div>
+                <div class="field"><label>Tên đầu điểm (VD: Giữa kỳ)</label><input name="Name" type="text" required /></div>
+                <div class="field"><label>Trọng số (%, tổng tối đa 100%)</label><input name="Number" type="number" min="1" max="100" required /></div>
+                <div class="btn-row" style="align-items:flex-end"><button class="btn btn--secondary" type="submit">Tạo đầu điểm</button></div>
+            </form>
+
+            <form asp-action="Save" method="post" class="form form--3">
+                <input type="hidden" name="Action" value="grade" />
+                <div class="field"><label>Lớp</label><select name="SectionId" required><option value="">Chọn lớp</option>@foreach (var x in orderedSections.Where(s => !s.Locked)) { <option value="@x.Id">@x.SectionCode</option> }</select></div>
+                <div class="field"><label>Sinh viên</label><select name="StudentId" required><option value="">Chọn sinh viên</option>@foreach (var x in Model.Students) { <option value="@x.Id">@x.StudentCode — @x.FullName</option> }</select></div>
+                <div class="field"><label>Đầu điểm</label><select name="AssessmentId" required><option value="">Chọn đầu điểm</option>@foreach (var x in Model.Assessments) { <option value="@x.Id">@x.Name (@x.Weight%) · @SectionCode(x.SectionId)</option> }</select></div>
+                <div class="field"><label>Điểm (0–10 · Đạt &ge; 5.0)</label><input name="Score" type="number" step="0.01" min="0" max="10" required /></div>
+                <div class="field"><label>Nhận xét / lý do đính chính</label><input name="Note" type="text" /></div>
+                <div class="btn-row" style="align-items:flex-end"><button class="btn btn--primary" type="submit">Lưu điểm chấm</button></div>
+            </form>
+
+            <form asp-action="Save" method="post" class="form form--3">
+                <input type="hidden" name="Action" value="publish" />
+                <div class="field"><label>Lớp</label><select name="SectionId" required><option value="">Chọn lớp</option>@foreach (var x in orderedSections.Where(s => !s.Locked)) { <option value="@x.Id">@x.SectionCode</option> }</select></div>
+                <div class="field"><label>Sinh viên (đủ 100% trọng số)</label><select name="StudentId" required><option value="">Chọn sinh viên</option>@foreach (var x in Model.Students) { <option value="@x.Id">@x.StudentCode — @x.FullName</option> }</select></div>
+                <div class="btn-row" style="align-items:flex-end"><button class="btn btn--primary" type="submit">Chốt &amp; Công bố điểm cho sinh viên</button></div>
+            </form>
+        </div>
+    </details>
+
+    <details class="card m-nolift">
+        <summary style="cursor:pointer"><strong>Đổi lịch buổi học do giảng viên bận (khung 24h)</strong></summary>
+        <form asp-action="Save" method="post" class="form form--3" style="margin-top:var(--s-4)">
+            <input type="hidden" name="Action" value="reschedule_session" />
+            <div class="field"><label>Lớp</label><select name="SectionId" required><option value="">Chọn lớp</option>@foreach (var x in orderedSections.Where(s => !s.Locked)) { <option value="@x.Id">@x.SectionCode</option> }</select></div>
+            <div class="field"><label>Buổi học cần dời</label><select name="SessionId" required><option value="">Chọn buổi học</option>@foreach (var x in Model.Sessions) { <option value="@x.Id">@x.Day.ToString("dd/MM/yyyy") · @SectionCode(x.SectionId) · @x.From.ToString("HH:mm")</option> }</select></div>
+            <div class="field"><label>Ngày học mới</label><input name="Start" type="date" required /></div>
+            <div class="field"><label>Giờ bắt đầu mới (24h)</label><partial name="_Time24h" model='("From", "14:00")' /></div>
+            <div class="field"><label>Giờ kết thúc mới (24h)</label><partial name="_Time24h" model='("Until", "16:00")' /></div>
+            <div class="field"><label>Phòng mới</label><input name="Room" type="text" required placeholder="VD: C302" /></div>
+            <div class="field"><label>Lý do giảng viên bận</label><input name="Note" type="text" required placeholder="VD: Bận công tác / hội thảo..." /></div>
+            <div class="btn-row" style="align-items:flex-end"><button class="btn btn--primary" type="submit">Đổi lịch buổi học</button></div>
+        </form>
+    </details>
+}
+
+@if (!Model.Staff)
+{
+    <section class="card m-nolift" id="gui-yeu-cau" aria-labelledby="send-req-h">
+        <div class="card__head">
+            <div>
+                <span class="t-label">Dịch vụ trực tuyến</span>
+                <h2 id="send-req-h">@(Model.Teacher ? "Gửi đề nghị điều chỉnh lịch dạy" : "Danh sách Dịch vụ trực tuyến & Gửi yêu cầu")</h2>
+            </div>
+        </div>
+
+        @if (!Model.Teacher)
+        {
+            <div class="table-scroll" style="margin-bottom: var(--s-5)">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">STT</th>
+                            <th scope="col">Dịch vụ trực tuyến</th>
+                            <th scope="col">Nơi tiếp nhận</th>
+                            <th scope="col">Mô tả</th>
+                            <th scope="col"><span class="sr-only">Chọn</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="code">1</span></td>
+                            <td class="who__name">Khôi phục / Điều chỉnh điểm danh</td>
+                            <td><span class="badge badge--warning">Giảng viên lớp</span></td>
+                            <td class="muted">Đề nghị giảng viên xem xét lại trạng thái điểm danh buổi học.</td>
+                            <td><button type="button" class="btn btn--secondary btn--sm" data-quick-service="Attendance" data-quick-other="">Đăng ký</button></td>
+                        </tr>
+                        <tr>
+                            <td><span class="code">2</span></td>
+                            <td class="who__name">Phản hồi chất lượng giảng dạy</td>
+                            <td><span class="badge badge--warning">Giảng viên lớp</span></td>
+                            <td class="muted">Góp ý tài liệu, bài giảng hoặc đề xuất ôn tập gửi trực tiếp giảng viên.</td>
+                            <td><button type="button" class="btn btn--secondary btn--sm" data-quick-service="Feedback" data-quick-other="">Đăng ký</button></td>
+                        </tr>
+                        <tr>
+                            <td><span class="code">3</span></td>
+                            <td class="who__name">Kiểm tra / Phúc khảo điểm đã công bố</td>
+                            <td><span class="badge badge--warning">Giảng viên lớp</span></td>
+                            <td class="muted">Đề nghị giảng viên rà soát điểm thành phần hoặc điểm cuối kỳ.</td>
+                            <td><button type="button" class="btn btn--secondary btn--sm" data-quick-service="Grade" data-quick-other="">Đăng ký</button></td>
+                        </tr>
+                        <tr>
+                            <td><span class="code">4</span></td>
+                            <td class="who__name">Đăng ký học vượt (học song song 2 kỳ)</td>
+                            <td><span class="badge badge--accent">Phòng đào tạo</span></td>
+                            <td class="muted">Dành cho sinh viên không nợ môn muốn học nhanh hơn lộ trình chuẩn.</td>
+                            <td><button type="button" class="btn btn--secondary btn--sm" data-quick-service="Accelerated" data-quick-other="">Đăng ký</button></td>
+                        </tr>
+                        <tr>
+                            <td><span class="code">5</span></td>
+                            <td class="who__name">Đăng ký học lại môn chưa đạt</td>
+                            <td><span class="badge badge--accent">Phòng đào tạo</span></td>
+                            <td class="muted">Xếp lịch học lại môn chưa đạt (&lt; 5.0) cùng lớp khóa dưới.</td>
+                            <td><button type="button" class="btn btn--secondary btn--sm" data-quick-service="Enrollment" data-quick-other="">Đăng ký</button></td>
+                        </tr>
+                        <tr>
+                            <td><span class="code">6</span></td>
+                            <td class="who__name">Đăng ký chuyển lớp</td>
+                            <td><span class="badge badge--accent">Phòng đào tạo</span></td>
+                            <td class="muted">Xin chuyển sang lớp khác cùng môn phù hợp lịch học cá nhân.</td>
+                            <td><button type="button" class="btn btn--secondary btn--sm" data-quick-service="Transfer" data-quick-other="">Đăng ký</button></td>
+                        </tr>
+                        <tr>
+                            <td><span class="code">7</span></td>
+                            <td class="who__name">Đăng ký xác nhận sinh viên / Cấp lại thẻ / Miễn giảm học phần</td>
+                            <td><span class="badge badge--accent">Phòng đào tạo</span></td>
+                            <td class="muted">Thủ tục hành chính: giấy xác nhận SV, cấp lại thẻ, tạm hoãn hoặc miễn giảm môn.</td>
+                            <td><button type="button" class="btn btn--secondary btn--sm" data-quick-service="Other" data-quick-other="Đăng ký xác nhận sinh viên">Đăng ký</button></td>
+                        </tr>
+                        <tr>
+                            <td><span class="code">8</span></td>
+                            <td class="who__name">Đăng ký dịch vụ khác</td>
+                            <td><span class="badge badge--accent">Phòng đào tạo</span></td>
+                            <td class="muted">Tự nhập tên yêu cầu riêng của bạn (thắc mắc, khiếu nại, bảo lưu...).</td>
+                            <td><button type="button" class="btn btn--primary btn--sm" data-quick-service="Other" data-quick-other="">Đăng ký</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <form asp-action="Save" method="post" class="form form--3" id="studentRequestForm">
+            <input type="hidden" name="Action" value="request" />
+            <div class="field">
+                <label for="reqSection">Lớp liên quan</label>
+                <select id="reqSection" name="SectionId" required>
+                    <option value="">Chọn lớp</option>
+                    @foreach (var x in (Model.Teacher ? orderedSections : Model.RequestOptions))
+                    {
+                        <option value="@x.Id">@x.SectionCode — @Subject(x.CourseId) (@TermName(x.TermId))</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="reqKind">Loại yêu cầu</label>
+                <select id="reqKind" name="Status">
+                    @if (Model.Teacher)
+                    {
+                        <option value="Schedule">Báo hủy / đề nghị điều chỉnh lịch dạy</option>
+                    }
+                    else
+                    {
+                        <option value="Enrollment">Xin học lại / đăng ký ngoại lệ</option>
+                        <option value="Accelerated">Đăng ký học vượt</option>
+                        <option value="Attendance">Kiểm tra / điều chỉnh điểm danh</option>
+                        <option value="Grade">Kiểm tra điểm đã công bố</option>
+                        <option value="Transfer">Yêu cầu đổi lớp</option>
+                        <option value="Feedback">Phản hồi về chất lượng giảng dạy</option>
+                        <option value="Other">Yêu cầu khác</option>
+                    }
+                </select>
+            </div>
+
+            @if (!Model.Teacher)
+            {
+                <div class="field" id="otherKindWrap" hidden>
+                    <label for="reqOtherKind">Nhập yêu cầu khác của bạn</label>
+                    <input id="reqOtherKind" name="OtherKind" type="text" maxlength="150" placeholder="VD: Xin giấy xác nhận sinh viên, xin bảo lưu, xin bảng điểm..." />
+                </div>
+
+                <div class="field" id="reqSessionWrap">
+                    <label for="reqSession">Buổi học (khi yêu cầu về điểm danh)</label>
+                    <select id="reqSession" name="SessionId">
+                        <option value="0">Không áp dụng</option>
+                        @foreach (var x in Model.Sessions)
+                        {
+                            <option value="@x.Id">@x.Day.ToString("dd/MM/yyyy") · @SectionCode(x.SectionId) · @x.From.ToString("HH:mm")</option>
+                        }
+                    </select>
+                </div>
+            }
+            <div class="field">
+                <label for="reqNote">Lý do / nội dung chi tiết</label>
+                <input id="reqNote" name="Note" type="text" required placeholder="Mô tả cụ thể yêu cầu của bạn..." />
+            </div>
+            <div class="btn-row" style="align-items:flex-end"><button class="btn btn--primary" type="submit">Gửi yêu cầu</button></div>
+        </form>
+    </section>
+}
+
+@if (Model.Teacher || Model.Staff)
+{
+    <details class="card m-nolift" id="nhat-ky" open>
+        <summary style="cursor:pointer"><strong>Nhật ký thay đổi điểm danh, điểm &amp; học vụ (@Model.History.Count bản ghi gần nhất)</strong></summary>
+        @if (!Model.History.Any())
+        {
+            <p class="empty" style="margin-top:var(--s-3)">Chưa có lịch sử thay đổi.</p>
+        }
+        else
+        {
+            <div class="table-scroll" style="margin-top:var(--s-4)">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Thời gian</th>
+                            <th scope="col">Người thực hiện</th>
+                            <th scope="col">Lớp</th>
+                            <th scope="col">Thao tác</th>
+                            <th scope="col">Chi tiết / Lý do</th>
+                        </tr>
+                    </thead>
+                    <tbody data-expand-list="8" data-expand-step="15" data-expand-unit="bản ghi" data-expand-head="0">
+                    @foreach (var h in Model.History)
+                    {
+                        var vnTime = new DateTimeOffset(DateTime.SpecifyKind(h.Created, DateTimeKind.Utc)).ToOffset(TimeSpan.FromHours(7));
+                        <tr>
+                            <td class="muted">@vnTime.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="who__name">@ActorLabel(h.ActorId)</td>
+                            <td><span class="code">@SectionCode(h.SectionId)</span></td>
+                            <td><span class="badge badge--muted">@ActionLabel(h.Action)</span></td>
+                            <td>@h.Detail</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </details>
+}
+</div>
+
+@section Scripts {
+    @if (Model.Staff)
+    {
+        var schedulePayload = openSchedules.Select(sc =>
+        {
+            var secObj = Model.Sections.FirstOrDefault(s => s.Id == sc.SectionId);
+            var tId = Model.CurrentAssignments.FirstOrDefault(a => a.ClassSectionId == sc.SectionId)?.InstructorId ?? 0;
+            var stuIds = Model.Roster.Where(r => r.ClassSectionId == sc.SectionId && r.Status == SectionEnrollmentStatus.Active).Select(r => r.StudentId).ToArray();
+            return new
+            {
+                sectionId = sc.SectionId,
+                sectionCode = secObj?.SectionCode ?? $"#{sc.SectionId}",
+                weekday = sc.Weekday,
+                start = sc.Start.ToString("yyyy-MM-dd"),
+                end = sc.End.ToString("yyyy-MM-dd"),
+                from = sc.From.ToString("HH:mm"),
+                until = sc.Until.ToString("HH:mm"),
+                room = sc.Room.ToUpperInvariant(),
+                teacherId = tId,
+                teacherName = TeacherName(sc.SectionId),
+                students = stuIds
+            };
+        });
+        <script id="openSchedulesData" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(schedulePayload))</script>
+    }
+    <script>
+        // 1. Student Request Form ("Yêu cầu khác" dynamic input + 1-click Online Services)
+        const reqKind = document.getElementById('reqKind');
+        const otherWrap = document.getElementById('otherKindWrap');
+        const otherInput = document.getElementById('reqOtherKind');
+        const sessionWrap = document.getElementById('reqSessionWrap');
+
+        const syncRequestFields = () => {
+            if (!reqKind) return;
+            const isOther = reqKind.value === 'Other';
+            const isAttendance = reqKind.value === 'Attendance';
+            if (otherWrap && otherInput) {
+                otherWrap.hidden = !isOther;
+                otherInput.required = isOther;
+            }
+            if (sessionWrap) {
+                sessionWrap.hidden = !isAttendance;
+            }
+        };
+        reqKind?.addEventListener('change', () => {
+            syncRequestFields();
+            if (reqKind.value === 'Other') otherInput?.focus();
+        });
+        syncRequestFields();
+
+        document.querySelectorAll('[data-quick-service]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!reqKind) return;
+                reqKind.value = btn.dataset.quickService;
+                syncRequestFields();
+                if (reqKind.value === 'Other' && otherInput) {
+                    otherInput.value = btn.dataset.quickOther || '';
+                    otherInput.focus();
+                } else {
+                    document.getElementById('reqSection')?.focus();
+                }
+                document.getElementById('studentRequestForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        });
+
+        // 2. Smart Weekly Scheduler (Auto-fill term dates, preset slots, live Room/Teacher/Student conflict preview!)
+        const schForm = document.getElementById('smartScheduleForm');
+        if (schForm) {
+            const schDataEl = document.getElementById('openSchedulesData');
+            const existingSchedules = schDataEl ? JSON.parse(schDataEl.textContent || '[]') : [];
+            const secSel = document.getElementById('schSection');
+            const wdSel = document.getElementById('schWeekday');
+            const roomInp = document.getElementById('schRoom');
+            const startInp = document.getElementById('schStart');
+            const endInp = document.getElementById('schEnd');
+            const classInfoBox = document.getElementById('schClassInfo');
+            const conflictBox = document.getElementById('schConflictBanner');
+
+            const setTime24 = (fieldName, hhmm) => {
+                const target = schForm.querySelector(`input[name="${fieldName}"][data-time24-target]`);
+                if (!target) return;
+                const wrap = target.closest('[data-time24]');
+                const [h, m] = hhmm.split(':');
+                const hSel = wrap?.querySelector('[data-time24-hour]');
+                const mSel = wrap?.querySelector('[data-time24-min]');
+                if (hSel) hSel.value = h;
+                if (mSel) mSel.value = m;
+                target.value = hhmm;
+            };
+
+            const getTime24 = (fieldName) =>
+                schForm.querySelector(`input[name="${fieldName}"][data-time24-target]`)?.value || '';
+
+            const checkConflicts = () => {
+                const opt = secSel?.selectedOptions?.[0];
+                if (!opt || !opt.value) {
+                    if (classInfoBox) classInfoBox.style.display = 'none';
+                    if (conflictBox) conflictBox.style.display = 'none';
+                    return;
+                }
+                const secId = Number(opt.value);
+                const teacherId = Number(opt.dataset.teacherId || '0');
+                const teacherName = opt.dataset.teacherName || '';
+                const students = (opt.dataset.students || '').split(',').filter(Boolean).map(Number);
+                const wd = Number(wdSel.value);
+                const room = (roomInp.value || '').trim().toUpperCase();
+                const from = getTime24('From');
+                const until = getTime24('Until');
+                const start = startInp.value;
+                const end = endInp.value;
+
+                if (classInfoBox) {
+                    const existingText = opt.dataset.existing ? opt.dataset.existing : 'Chưa có khung lịch nào';
+                    classInfoBox.innerHTML =
+                        `<strong>Lớp ${opt.dataset.code}</strong> · Học kỳ: <strong>${opt.dataset.termName}</strong> (${opt.dataset.termStart} → ${opt.dataset.termEnd}) · ` +
+                        `Giảng viên: <strong>${teacherName}</strong> · Sĩ số: <strong>${students.length} SV</strong><br/>` +
+                        `<span class="muted">Lịch hiện có của lớp: ${existingText}</span>`;
+                    classInfoBox.style.display = 'block';
+                }
+
+                if (!conflictBox || !from || !until) return;
+                if (from >= until) {
+                    conflictBox.style.display = 'block';
+                    conflictBox.style.background = '#fef2f2';
+                    conflictBox.style.border = '1px solid #fca5a5';
+                    conflictBox.style.color = '#991b1b';
+                    conflictBox.textContent = '⚠ Giờ kết thúc phải lớn hơn giờ bắt đầu (khung 24h).';
+                    return;
+                }
+
+                const issues = [];
+                for (const sc of existingSchedules) {
+                    if (sc.weekday !== wd) continue;
+                    if (start && end && (sc.end < start || sc.start > end)) continue;
+                    const overlaps = from < sc.until && sc.from < until;
+                    if (!overlaps) continue;
+
+                    if (sc.sectionId === secId) {
+                        issues.push(`Lớp ${sc.sectionCode} đã có lịch vào khung giờ ${sc.from}–${sc.until}.`);
+                    }
+                    if (room && sc.room === room) {
+                        issues.push(`Trùng phòng ${room}: lớp ${sc.sectionCode} đang học (${sc.from}–${sc.until}).`);
+                    }
+                    if (teacherId > 0 && sc.teacherId === teacherId) {
+                        issues.push(`Trùng giảng viên ${teacherName}: đang dạy lớp ${sc.sectionCode} (${sc.from}–${sc.until}).`);
+                    }
+                    if (students.length > 0 && sc.students?.length > 0) {
+                        const shared = students.filter(id => sc.students.includes(id));
+                        if (shared.length > 0) {
+                            issues.push(`Trùng lịch ${shared.length} sinh viên đang học lớp ${sc.sectionCode} (${sc.from}–${sc.until}).`);
+                        }
+                    }
+                }
+
+                conflictBox.style.display = 'block';
+                if (issues.length > 0) {
+                    conflictBox.style.background = '#fef2f2';
+                    conflictBox.style.border = '1px solid #fca5a5';
+                    conflictBox.style.color = '#991b1b';
+                    conflictBox.innerHTML = '<strong>⚠ Phát hiện trùng lịch:</strong><br/>• ' + issues.join('<br/>• ');
+                } else {
+                    conflictBox.style.background = '#ecfdf5';
+                    conflictBox.style.border = '1px solid #86efac';
+                    conflictBox.style.color = '#065f46';
+                    conflictBox.textContent = `✓ Khung giờ ${from}–${until}${room ? ` phòng ${room}` : ''} hợp lệ — không trùng phòng, giảng viên hay sinh viên!`;
+                }
+            };
+
+            secSel?.addEventListener('change', () => {
+                const opt = secSel.selectedOptions?.[0];
+                if (opt?.dataset.termStart && startInp) startInp.value = opt.dataset.termStart;
+                if (opt?.dataset.termEnd && endInp) endInp.value = opt.dataset.termEnd;
+                checkConflicts();
+            });
+            [wdSel, roomInp, startInp, endInp].forEach(el => {
+                el?.addEventListener('change', checkConflicts);
+                el?.addEventListener('input', checkConflicts);
+            });
+            schForm.querySelectorAll('[data-time24-hour], [data-time24-min]').forEach(el => {
+                el.addEventListener('change', () => setTimeout(checkConflicts, 0));
+            });
+
+            document.querySelectorAll('[data-slot-preset]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const [f, u] = btn.dataset.slotPreset.split('-');
+                    setTime24('From', f);
+                    setTime24('Until', u);
+                    checkConflicts();
+                });
+            });
+        }
+    </script>
+}

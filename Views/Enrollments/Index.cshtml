@@ -1,0 +1,111 @@
+@model EnrollmentsIndexViewModel
+@{
+    ViewData["Title"] = "Ghi danh";
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Đào tạo</p>
+        <h1>Ghi danh sinh viên vào khóa học</h1>
+        <p class="page-head__lead">@Model.Enrollments.Count lượt ghi danh. Một sinh viên chỉ ghi danh một lần cho mỗi khóa học.</p>
+    </div>
+</div>
+
+<section class="card m-nolift" aria-labelledby="new-h">
+    <div class="card__head"><h2 id="new-h">Thêm sinh viên vào khóa học</h2></div>
+    <form asp-action="Create" method="post" class="form form--3">
+        <input type="hidden" name="filterCourseId" value="@Model.FilterCourseId" />
+        <input type="hidden" name="filterStudentId" value="@Model.FilterStudentId" />
+        <div asp-validation-summary="All" class="field__summary field__error"></div>
+        <div class="field">
+            <label for="StudentId">Sinh viên</label>
+            <select id="StudentId" name="StudentId" required>
+                <option value="">Chọn sinh viên</option>
+                @foreach (var s in Model.Students)
+                {
+                    <option value="@s.Id" selected="@(s.Id == Model.Form.StudentId)">@s.StudentCode · @s.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="CourseId">Khóa học</label>
+            <select id="CourseId" name="CourseId" required>
+                <option value="">Chọn khóa học</option>
+                @foreach (var c in Model.Courses)
+                {
+                    <option value="@c.Id" selected="@(c.Id == Model.Form.CourseId)">@c.CourseCode · @c.Name (@c.Credits tín chỉ)</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="Notes">Ghi chú</label>
+            <input id="Notes" name="Notes" value="@Model.Form.Notes" maxlength="250" />
+        </div>
+        <div class="btn-row"><button class="btn btn--primary" type="submit">Thêm vào khóa học</button></div>
+    </form>
+</section>
+
+<section class="card m-nolift" aria-labelledby="list-h">
+    <div class="card__head"><h2 id="list-h">Danh sách ghi danh</h2></div>
+
+    <form asp-action="Index" method="get" class="filter-bar">
+        <div class="field">
+            <label for="filterCourseId">Lọc theo khóa học</label>
+            <select id="filterCourseId" name="courseId">
+                <option value="">Tất cả khóa học</option>
+                @foreach (var c in Model.Courses)
+                {
+                    <option value="@c.Id" selected="@(c.Id == Model.FilterCourseId)">@c.CourseCode · @c.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="filterStudentId">Lọc theo sinh viên</label>
+            <select id="filterStudentId" name="studentId">
+                <option value="">Tất cả sinh viên</option>
+                @foreach (var s in Model.Students)
+                {
+                    <option value="@s.Id" selected="@(s.Id == Model.FilterStudentId)">@s.StudentCode · @s.FullName</option>
+                }
+            </select>
+        </div>
+        <button class="btn btn--secondary" type="submit">Áp dụng bộ lọc</button>
+        @if (Model.FilterCourseId.HasValue || Model.FilterStudentId.HasValue)
+        {
+            <a class="link" asp-action="Index">Bỏ bộ lọc</a>
+        }
+    </form>
+
+    @if (Model.Enrollments.Count == 0)
+    {
+        <p class="empty">Chưa có lượt ghi danh nào khớp bộ lọc.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead><tr><th scope="col">Sinh viên</th><th scope="col">Khóa học</th><th scope="col">Giảng viên</th><th scope="col">Ghi chú</th><th scope="col">Ngày ghi danh</th><th scope="col"><span class="sr-only">Thao tác</span></th></tr></thead>
+                <tbody>
+                @foreach (var e in Model.Enrollments)
+                {
+                    <tr>
+                        <td><span class="who"><span class="who__avatar" aria-hidden="true">@(e.StudentName.Length > 0 ? e.StudentName[..1] : "?")</span><span><span class="who__name">@e.StudentName</span><span class="who__sub">@e.StudentCode</span></span></span></td>
+                        <td><span class="code">@e.CourseCode</span> @e.CourseName</td>
+                        <td class="muted">@(e.InstructorName ?? "Chưa phân công")</td>
+                        <td class="muted">@(e.Notes ?? "Không có")</td>
+                        <td class="muted">@e.EnrolledAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <div class="row-actions">
+                                <form asp-action="Delete" asp-route-id="@e.Id" method="post" data-confirm="Hủy ghi danh sinh viên khỏi khóa học này?">
+                                    <input type="hidden" name="filterCourseId" value="@Model.FilterCourseId" />
+                                    <input type="hidden" name="filterStudentId" value="@Model.FilterStudentId" />
+                                    <button class="btn btn--secondary btn--sm is-danger" type="submit">Bỏ khỏi khóa học</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

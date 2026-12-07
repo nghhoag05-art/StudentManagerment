@@ -1,0 +1,8 @@
+@if (TempData["Notice"] is string notice)
+{
+    <p class="app-notice" role="status">@notice</p>
+}
+@if (TempData["Error"] is string error)
+{
+    <p class="app-notice app-notice--error" role="alert">@error</p>
+}

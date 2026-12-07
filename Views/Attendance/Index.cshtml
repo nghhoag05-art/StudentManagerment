@@ -1,0 +1,209 @@
+@model AttendancePageViewModel
+@inject IPermissionChecker Permissions
+@{
+    ViewData["Title"] = "Điểm danh";
+    var canManageEnrollments = await Permissions.HasPermissionAsync(User, AppPolicies.ManageEnrollments);
+    var dateIso = Model.SessionDate.ToString("yyyy-MM-dd");
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Đào tạo</p>
+        <h1>Điểm danh lớp học</h1>
+        <p class="page-head__lead">
+            @if (Model.IsInstructorScoped && Model.CurrentInstructor is not null)
+            {
+                <text>Đang hiển thị @Model.Courses.Count khóa học do giảng viên @Model.CurrentInstructor.FullName phụ trách.</text>
+            }
+            else
+            {
+                <text>Chọn khóa học và ngày học để chấm chuyên cần cho sinh viên đã ghi danh.</text>
+            }
+        </p>
+    </div>
+    <div class="btn-row">
+        @if (canManageEnrollments && Model.SelectedCourse is not null)
+        {
+            <a class="btn btn--secondary" asp-controller="Enrollments" asp-action="Index" asp-route-courseId="@Model.SelectedCourse.Id">Ghi danh khóa học này</a>
+        }
+        <a class="btn btn--secondary" asp-controller="Courses" asp-action="Index">Danh sách khóa học</a>
+    </div>
+</div>
+
+@if (Model.Courses.Count == 0)
+{
+    <section class="card m-nolift">
+        <p class="empty">Chưa có khóa học nào trong hệ thống. Hãy tạo khóa học trước khi điểm danh.</p>
+    </section>
+}
+else
+{
+    <section class="card m-nolift" aria-labelledby="filter-h">
+        <div class="card__head">
+            <h2 id="filter-h">Chọn lớp và ngày học</h2>
+        </div>
+        <form asp-action="Index" method="get" class="form form--3">
+            <div class="field">
+                <label for="courseId">Khóa học</label>
+                <select id="courseId" name="courseId">
+                    @foreach (var course in Model.Courses)
+                    {
+                        <option value="@course.Id" selected="@(Model.SelectedCourse?.Id == course.Id)">@course.CourseCode — @course.Name (@(course.Instructor?.FullName ?? "Chưa phân công"))</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="date">Ngày học</label>
+                <input id="date" name="date" type="date" value="@dateIso" required />
+            </div>
+            <div class="btn-row" style="align-items: flex-end">
+                <button class="btn btn--primary" type="submit">Mở danh sách</button>
+            </div>
+        </form>
+    </section>
+
+    @if (Model.SelectedCourse is not null)
+    {
+        <section class="card m-nolift" aria-labelledby="sheet-h">
+            <div class="card__head">
+                <div>
+                    <span class="t-label">@Model.SelectedCourse.CourseCode · ngày @Model.SessionDate.ToString("dd/MM/yyyy")</span>
+                    <h2 id="sheet-h">@Model.SelectedCourse.Name</h2>
+                </div>
+                @if (Model.Rows.Count > 0)
+                {
+                    <button class="btn btn--secondary btn--sm" type="button" id="markAllPresentBtn">Đánh dấu tất cả Có mặt</button>
+                }
+            </div>
+
+            @if (Model.Rows.Count == 0)
+            {
+                <p class="empty">
+                    Khóa học này chưa có sinh viên nào được ghi danh.
+                    @if (canManageEnrollments)
+                    {
+                        <a class="link" asp-controller="Enrollments" asp-action="Index" asp-route-courseId="@Model.SelectedCourse.Id" style="margin-left: var(--s-2)">Thêm sinh viên vào lớp ngay</a>
+                    }
+                </p>
+            }
+            else
+            {
+                <form asp-action="Save" method="post">
+                    <input type="hidden" name="CourseId" value="@Model.SelectedCourse.Id" />
+                    <input type="hidden" name="SessionDate" value="@dateIso" />
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Sinh viên</th>
+                                    <th scope="col">Mã SV</th>
+                                    <th scope="col">Trạng thái buổi học</th>
+                                    <th scope="col">Ghi chú</th>
+                                    <th scope="col" class="num">Chuyên cần</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @for (var i = 0; i < Model.Rows.Count; i++)
+                            {
+                                var row = Model.Rows[i];
+                                <tr>
+                                    <td>
+                                        <input type="hidden" name="Items[@i].StudentId" value="@row.StudentId" />
+                                        <span class="who">
+                                            <span class="who__avatar" aria-hidden="true">@row.StudentName[..1]</span>
+                                            <span>
+                                                <span class="who__name">@row.StudentName</span>
+                                                <span class="who__sub">@row.StudentEmail</span>
+                                            </span>
+                                        </span>
+                                    </td>
+                                    <td><span class="code">@row.StudentCode</span></td>
+                                    <td>
+                                        <select name="Items[@i].Status" class="attendance-status" aria-label="Trạng thái điểm danh của @row.StudentName">
+                                            <option value="@AttendanceStatus.Present" selected="@(row.Status == AttendanceStatus.Present)">Có mặt</option>
+                                            <option value="@AttendanceStatus.Late" selected="@(row.Status == AttendanceStatus.Late)">Đi muộn</option>
+                                            <option value="@AttendanceStatus.Absent" selected="@(row.Status == AttendanceStatus.Absent)">Vắng</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="text" name="Items[@i].Note" value="@row.Note" maxlength="250" placeholder="Ghi chú buổi học (tùy chọn)" aria-label="Ghi chú cho @row.StudentName" />
+                                    </td>
+                                    <td class="num">
+                                        @if (row.TotalSessions == 0)
+                                        {
+                                            <span class="badge badge--muted">Chưa có buổi</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge @(row.AttendanceRatePercent >= 80 ? "badge--accent" : "badge--error")">@row.AttendanceRatePercent%</span>
+                                            <span class="who__sub">@row.PresentCount CM · @row.LateCount M · @row.AbsentCount V</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="btn-row" style="margin-top: var(--s-5)">
+                        <button class="btn btn--primary" type="submit">Lưu điểm danh ngày @Model.SessionDate.ToString("dd/MM/yyyy")</button>
+                    </div>
+                </form>
+            }
+        </section>
+
+        <section class="card m-nolift" aria-labelledby="history-h">
+            <div class="card__head">
+                <h2 id="history-h">Lịch sử các buổi đã điểm danh (@Model.Sessions.Count buổi)</h2>
+            </div>
+            @if (Model.Sessions.Count == 0)
+            {
+                <p class="empty">Chưa có buổi điểm danh nào được lưu cho khóa học @Model.SelectedCourse.CourseCode.</p>
+            }
+            else
+            {
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Ngày học</th>
+                                <th scope="col" class="num">Có mặt</th>
+                                <th scope="col" class="num">Đi muộn</th>
+                                <th scope="col" class="num">Vắng</th>
+                                <th scope="col"><span class="sr-only">Thao tác</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var session in Model.Sessions)
+                        {
+                            <tr>
+                                <td class="who__name">@session.SessionDate.ToString("dd/MM/yyyy")</td>
+                                <td class="num"><span class="badge badge--accent">@session.PresentCount</span></td>
+                                <td class="num"><span class="badge badge--muted">@session.LateCount</span></td>
+                                <td class="num"><span class="badge @(session.AbsentCount > 0 ? "badge--error" : "badge--muted")">@session.AbsentCount</span></td>
+                                <td>
+                                    <div class="row-actions">
+                                        <a class="btn btn--secondary btn--sm" asp-action="Index" asp-route-courseId="@Model.SelectedCourse.Id" asp-route-date="@session.SessionDate.ToString("yyyy-MM-dd")">Xem / Sửa</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+}
+
+@section Scripts {
+<script>
+(() => {
+  const btn = document.getElementById('markAllPresentBtn');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('select.attendance-status').forEach(sel => {
+      sel.value = 'Present';
+    });
+  });
+})();
+</script>
+}

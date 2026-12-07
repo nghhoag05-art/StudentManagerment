@@ -1,0 +1,46 @@
+@model Instructor
+@{
+    ViewData["Title"] = "Sửa giảng viên";
+    var linkedGmail = ViewBag.LinkedGmail as string ?? string.Empty;
+    var gmailVerified = ViewBag.GmailVerified as bool? ?? false;
+    var facultyOptions = ViewBag.FacultyOptions as IReadOnlyList<string> ?? [];
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Giảng viên</p>
+        <h1>Sửa hồ sơ @Model.FullName</h1>
+        <p class="page-head__lead">Email giảng viên và mã giảng viên không được trùng. Chọn đúng Khoa / Ngành để liên kết hiển thị ở mục Khoa &amp; Ngành.</p>
+    </div>
+</div>
+<section class="card m-nolift" aria-label="Biểu mẫu sửa giảng viên">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="form">
+        <input asp-for="Id" type="hidden" />
+        <div asp-validation-summary="All" class="field__summary field__error"></div>
+        <div class="field"><label asp-for="InstructorCode">Mã giảng viên</label><input asp-for="InstructorCode" maxlength="20" placeholder="VD: GV-CNTT01" /><span asp-validation-for="InstructorCode" class="field__error"></span></div>
+        <div class="field"><label asp-for="FullName">Họ và tên</label><input asp-for="FullName" /><span asp-validation-for="FullName" class="field__error"></span></div>
+        <div class="field"><label asp-for="Email">Email đăng nhập</label><input asp-for="Email" /><span asp-validation-for="Email" class="field__error"></span></div>
+        <div class="field">
+            <label for="linkedGmail">
+                Gmail liên kết
+                @if (!string.IsNullOrWhiteSpace(linkedGmail))
+                {
+                    <span class="badge @(gmailVerified ? "badge--success" : "badge--warning")" style="margin-left: var(--s-2)">@(gmailVerified ? "Đã xác thực" : "Chưa xác thực")</span>
+                }
+            </label>
+            <input id="linkedGmail" name="linkedGmail" type="email" value="@linkedGmail" placeholder="tennguoidung@gmail.com" maxlength="256" data-gmail-live />
+            <span class="field-hint" data-gmail-feedback></span>
+        </div>
+        <div class="field field--full">
+            <label asp-for="Department">Khoa / Ngành</label>
+            <input asp-for="Department" list="facultyOptionsList" />
+            <datalist id="facultyOptionsList">
+                @foreach (var fac in facultyOptions)
+                {
+                    <option value="@fac"></option>
+                }
+            </datalist>
+            <span asp-validation-for="Department" class="field__error"></span>
+        </div>
+        <div class="btn-row"><button class="btn btn--primary" type="submit">Lưu thay đổi</button><a class="btn btn--secondary" asp-action="Index">Quay lại danh sách</a></div>
+    </form>
+</section>

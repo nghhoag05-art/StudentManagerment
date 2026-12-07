@@ -1,0 +1,81 @@
+@model RolesIndexViewModel
+@{
+    ViewData["Title"] = "Vai trò và phân quyền";
+}
+<div class="page-head">
+    <div>
+        <p class="page-head__label">Hệ thống</p>
+        <h1>Vai trò và phân quyền</h1>
+        <p class="page-head__lead">@Model.Roles.Count vai trò. Ba vai trò mặc định không đổi tên hay xóa được; vai trò đang có tài khoản cũng không xóa được.</p>
+    </div>
+    <div class="btn-row"><a class="btn btn--secondary" asp-controller="Users" asp-action="Index">Quản lý tài khoản</a></div>
+</div>
+
+<section class="card m-nolift" aria-labelledby="new-h">
+    <div class="card__head"><h2 id="new-h">Tạo vai trò</h2></div>
+    <form asp-action="Create" method="post" class="form">
+        <div asp-validation-summary="All" class="field__summary field__error"></div>
+        <div class="field"><label for="Name">Tên vai trò</label><input id="Name" name="Name" value="@Model.Form.Name" required minlength="2" maxlength="50" /></div>
+        <div class="field"><label for="Description">Mô tả</label><input id="Description" name="Description" value="@Model.Form.Description" maxlength="200" /></div>
+        <fieldset class="check-grid" style="border:0;margin:0;padding:0">
+            <legend class="field" style="margin-bottom: var(--s-2)">Quyền được bật</legend>
+            <label class="check"><input type="checkbox" name="CanViewStudents" value="true" checked="@Model.Form.CanViewStudents" /> Xem sinh viên</label>
+            <label class="check"><input type="checkbox" name="CanManageStudents" value="true" checked="@Model.Form.CanManageStudents" /> Thêm và sửa sinh viên</label>
+            <label class="check"><input type="checkbox" name="CanDeleteStudents" value="true" checked="@Model.Form.CanDeleteStudents" /> Xóa sinh viên</label>
+            <label class="check"><input type="checkbox" name="CanViewCourses" value="true" checked="@Model.Form.CanViewCourses" /> Xem khóa học</label>
+            <label class="check"><input type="checkbox" name="CanManageCourses" value="true" checked="@Model.Form.CanManageCourses" /> Quản lý khóa học</label>
+            <label class="check"><input type="checkbox" name="CanViewInstructors" value="true" checked="@Model.Form.CanViewInstructors" /> Xem giảng viên</label>
+            <label class="check"><input type="checkbox" name="CanManageInstructors" value="true" checked="@Model.Form.CanManageInstructors" /> Quản lý giảng viên</label>
+            <label class="check"><input type="checkbox" name="CanManageEnrollments" value="true" checked="@Model.Form.CanManageEnrollments" /> Quản lý ghi danh</label>
+            <label class="check"><input type="checkbox" name="CanViewAttendance" value="true" checked="@Model.Form.CanViewAttendance" /> Xem điểm danh</label>
+            <label class="check"><input type="checkbox" name="CanManageAttendance" value="true" checked="@Model.Form.CanManageAttendance" /> Điểm danh lớp học</label>
+            <label class="check"><input type="checkbox" name="CanManageUsersAndRoles" value="true" checked="@Model.Form.CanManageUsersAndRoles" /> Quản lý tài khoản và vai trò</label>
+        </fieldset>
+        <div class="btn-row"><button class="btn btn--primary" type="submit">Tạo vai trò</button></div>
+    </form>
+</section>
+
+<section class="card m-nolift" aria-labelledby="list-h">
+    <div class="card__head"><h2 id="list-h">Danh sách vai trò</h2></div>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead><tr><th scope="col">Vai trò</th><th scope="col">Tài khoản</th><th scope="col">Quyền</th><th scope="col"><span class="sr-only">Thao tác</span></th></tr></thead>
+            <tbody>
+            @foreach (var role in Model.Roles)
+            {
+                <tr>
+                    <td>
+                        <span class="who__name">@role.Name</span>
+                        @if (role.IsSystemRole) { <span class="badge badge--muted" style="margin-left: var(--s-2)">Mặc định</span> }
+                        <span class="who__sub">@(role.Description ?? "Không có mô tả")</span>
+                    </td>
+                    <td class="num" style="text-align:left">@role.UserCount</td>
+                    <td>
+                        <div class="chips">
+                            @if (role.CanViewStudents) { <span class="badge badge--muted">Xem sinh viên</span> }
+                            @if (role.CanManageStudents) { <span class="badge badge--muted">Sửa sinh viên</span> }
+                            @if (role.CanDeleteStudents) { <span class="badge badge--muted">Xóa sinh viên</span> }
+                            @if (role.CanViewCourses) { <span class="badge badge--muted">Xem khóa học</span> }
+                            @if (role.CanManageCourses) { <span class="badge badge--muted">Quản lý khóa học</span> }
+                            @if (role.CanViewInstructors) { <span class="badge badge--muted">Xem giảng viên</span> }
+                            @if (role.CanManageInstructors) { <span class="badge badge--muted">Quản lý giảng viên</span> }
+                            @if (role.CanManageEnrollments) { <span class="badge badge--accent">Ghi danh</span> }
+                            @if (role.CanViewAttendance) { <span class="badge badge--muted">Xem điểm danh</span> }
+                            @if (role.CanManageAttendance) { <span class="badge badge--accent">Điểm danh</span> }
+                            @if (role.CanManageUsersAndRoles) { <span class="badge badge--accent">Tài khoản và vai trò</span> }
+                        </div>
+                    </td>
+                    <td>
+                        <div class="row-actions">
+                            <a class="btn btn--secondary btn--sm" asp-action="Edit" asp-route-id="@role.Id">Sửa</a>
+                            <form asp-action="Delete" asp-route-id="@role.Id" method="post" data-confirm="Xóa vai trò này?">
+                                <button class="btn btn--secondary btn--sm is-danger" type="submit" disabled="@(role.IsSystemRole || role.UserCount > 0)">Xóa</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

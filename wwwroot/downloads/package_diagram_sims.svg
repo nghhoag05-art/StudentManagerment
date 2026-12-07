@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1260" viewBox="0 0 1640 1260">
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', 'Calibri', Arial, sans-serif; }
+    </style>
+    <filter id="pkgShadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="umlArrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 10 6 L 1 10.5" fill="none" stroke="context-stroke" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Clean White Background -->
+  <rect width="1640" height="1260" fill="#FFFFFF"/>
+
+  <!-- Main Title -->
+  <text x="820.0" y="42" text-anchor="middle" font-size="24" font-weight="800" fill="#0F172A">
+    Package Diagram — Student Information Management System (SIMS)
+  </text>
+  <text x="820.0" y="66" text-anchor="middle" font-size="13.5" font-weight="500" fill="#475569">
+    Hybrid Layered Architecture (DIP for CRUD/CSV/Auth · Pragmatic EF Core Queries in Portal Services · xUnit Suite)
+  </text>
+
+  <!-- Outer Packages -->
+  
+    <g>
+      <path d="M 105 116 L 105 88 Q 105 82 111 82 L 334 82 Q 340 82 340 88 L 340 116 Z"
+            fill="#1D4ED8" stroke="#1D4ED8" stroke-width="2.2"/>
+      <rect x="105" y="116" width="1070" height="236" rx="4" fill="#F0F7FF" stroke="#1D4ED8" stroke-width="2.2" filter="url(#pkgShadow)"/>
+      <text x="119" y="105" font-size="15.5" font-weight="700" fill="#FFFFFF">Presentation</text>
+      <text x="354" y="105" font-size="12.5" font-style="italic" font-weight="600" fill="#1D4ED8">«layer» ASP.NET Core MVC &amp; REST Web API</text>
+    </g>
+    <g>
+      <path d="M 105 462 L 105 434 Q 105 428 111 428 L 334 428 Q 340 428 340 434 L 340 462 Z"
+            fill="#047857" stroke="#047857" stroke-width="2.2"/>
+      <rect x="105" y="462" width="985" height="246" rx="4" fill="#ECFDF5" stroke="#047857" stroke-width="2.2" filter="url(#pkgShadow)"/>
+      <text x="119" y="451" font-size="15.5" font-weight="700" fill="#FFFFFF">Application</text>
+      <text x="354" y="451" font-size="12.5" font-style="italic" font-weight="600" fill="#047857">«layer» Use Cases, Services &amp; Interfaces (DIP)</text>
+    </g>
+    <g>
+      <path d="M 105 826 L 105 798 Q 105 792 111 792 L 324 792 Q 330 792 330 798 L 330 826 Z"
+            fill="#B45309" stroke="#B45309" stroke-width="2.2"/>
+      <rect x="105" y="826" width="645" height="334" rx="4" fill="#FFF7ED" stroke="#B45309" stroke-width="2.2" filter="url(#pkgShadow)"/>
+      <text x="119" y="815" font-size="15.5" font-weight="700" fill="#FFFFFF">Infrastructure</text>
+      <text x="344" y="815" font-size="12.5" font-style="italic" font-weight="600" fill="#B45309">«layer» EF Core, SQLite, CSV &amp; SMTP</text>
+    </g>
+    <g>
+      <path d="M 830 826 L 830 798 Q 830 792 836 792 L 974 792 Q 980 792 980 798 L 980 826 Z"
+            fill="#6D28D9" stroke="#6D28D9" stroke-width="2.2"/>
+      <rect x="830" y="826" width="345" height="334" rx="4" fill="#F5F3FF" stroke="#6D28D9" stroke-width="2.2" filter="url(#pkgShadow)"/>
+      <text x="844" y="815" font-size="15.5" font-weight="700" fill="#FFFFFF">Domain</text>
+      <text x="994" y="815" font-size="12.5" font-style="italic" font-weight="600" fill="#6D28D9">«core» 0 Deps</text>
+    </g>
+    <g>
+      <path d="M 1255 234 L 1255 206 Q 1255 200 1261 200 L 1454 200 Q 1460 200 1460 206 L 1460 234 Z"
+            fill="#334155" stroke="#334155" stroke-width="2.2"/>
+      <rect x="1255" y="234" width="318" height="806" rx="4" fill="#F8FAFC" stroke="#334155" stroke-width="2.2" filter="url(#pkgShadow)"/>
+      <text x="1269" y="223" font-size="15.5" font-weight="700" fill="#FFFFFF">IntegrationTests</text>
+      <text x="1474" y="223" font-size="12.5" font-style="italic" font-weight="600" fill="#334155">«test» xUnit</text>
+    </g>
+
+  <!-- Nested Sub-Packages -->
+  <g>
+  <path d="M 125 156 L 125 136 Q 125 132 129 132 L 301.4 132 Q 305.4 132 305.4 136 L 305.4 156 Z" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <rect x="125" y="156" width="345" height="180" rx="3" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="135" y="148.5" font-size="12.5" font-weight="700" fill="#0F172A">Controllers (MVC)</text>
+  <text x="136" y="176" font-size="11.8" fill="#334155">• AcademicController</text>
+  <text x="136" y="194.5" font-size="11.8" fill="#334155">• ClassesController / FacultiesController</text>
+  <text x="136" y="213.0" font-size="11.8" fill="#334155">• StudentsController / InstructorsController</text>
+  <text x="136" y="231.5" font-size="11.8" fill="#334155">• CoursesController / DataTransferController</text>
+  <text x="136" y="250.0" font-size="11.8" fill="#334155">• AccountController / SettingsController</text>
+  <text x="136" y="268.5" font-size="11.8" fill="#334155">• NotificationsController / Users &amp; Roles</text>
+  <text x="136" y="287.0" font-size="11.8" fill="#334155">• Program.cs (Composition Root)</text>
+</g><g>
+  <path d="M 487 156 L 487 136 Q 487 132 491 132 L 709.4 132 Q 713.4 132 713.4 136 L 713.4 156 Z" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <rect x="487" y="156" width="325" height="180" rx="3" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="497" y="148.5" font-size="12.5" font-weight="700" fill="#0F172A">Controllers.Api (REST)</text>
+  <text x="498" y="176" font-size="11.8" fill="#334155">• StudentsApiController</text>
+  <text x="498" y="194.5" font-size="11.8" fill="#334155">• CoursesApiController</text>
+  <text x="498" y="213.0" font-size="11.8" fill="#334155">• InstructorsApiController</text>
+  <text x="498" y="231.5" font-size="11.8" fill="#334155">• EnrollmentsApiController</text>
+  <text x="498" y="250.0" font-size="11.8" fill="#334155">• AttendanceApiController</text>
+  <text x="498" y="268.5" font-size="11.8" fill="#334155">• AdminRolesController</text>
+  <text x="498" y="287.0" font-size="11.8" fill="#334155">• AuthController (JWT / OTP)</text>
+</g><g>
+  <path d="M 829 156 L 829 136 Q 829 132 833 132 L 987.0 132 Q 991.0 132 991.0 136 L 991.0 156 Z" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <rect x="829" y="156" width="326" height="180" rx="3" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="839" y="148.5" font-size="12.5" font-weight="700" fill="#0F172A">Views &amp; wwwroot</text>
+  <text x="840" y="176" font-size="11.8" fill="#334155">• Views/Academic, Classes, Faculties</text>
+  <text x="840" y="194.5" font-size="11.8" fill="#334155">• Views/Students, Instructors, Courses</text>
+  <text x="840" y="213.0" font-size="11.8" fill="#334155">• Views/DataTransfer, Notifications</text>
+  <text x="840" y="231.5" font-size="11.8" fill="#334155">• Views/Account, Settings, Users, Roles</text>
+  <text x="840" y="250.0" font-size="11.8" fill="#334155">• Views/Shared/_Layout.cshtml</text>
+  <text x="840" y="268.5" font-size="11.8" fill="#334155">• wwwroot/css/app.css</text>
+  <text x="840" y="287.0" font-size="11.8" fill="#334155">• wwwroot/js/app.js</text>
+</g><g>
+  <path d="M 125 502 L 125 482 Q 125 478 129 478 L 329.0 478 Q 333.0 478 333.0 482 L 333.0 502 Z" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <rect x="125" y="502" width="255" height="190" rx="3" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="135" y="494.5" font-size="12.5" font-weight="700" fill="#0F172A">Application.Services</text>
+  <text x="136" y="522" font-size="11.8" fill="#334155">• AcademicPortalService</text>
+  <text x="136" y="540.5" font-size="11.8" fill="#334155">• AcademicProgressionService</text>
+  <text x="136" y="559.0" font-size="11.8" fill="#334155">• StudentService / CourseService</text>
+  <text x="136" y="577.5" font-size="11.8" fill="#334155">• InstructorService / AuthService</text>
+  <text x="136" y="596.0" font-size="11.8" fill="#334155">• GmailAccountService</text>
+  <text x="136" y="614.5" font-size="11.8" fill="#334155">• GmailNotificationService</text>
+  <text x="136" y="633.0" font-size="11.8" fill="#334155">• PermissionChecker &amp; I*Services</text>
+</g><g>
+  <path d="M 393 502 L 393 482 Q 393 478 397 478 L 603 478 Q 607 478 607 482 L 607 502 Z" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <rect x="393" y="502" width="228" height="190" rx="3" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="403" y="494.5" font-size="12.5" font-weight="700" fill="#0F172A">Application.Repositories</text>
+  <text x="404" y="522" font-size="11.8" fill="#334155">• IStudentRepository</text>
+  <text x="404" y="540.5" font-size="11.8" fill="#334155">• ICourseRepository</text>
+  <text x="404" y="559.0" font-size="11.8" fill="#334155">• IInstructorRepository</text>
+  <text x="404" y="577.5" font-size="11.8" fill="#334155">• IUserRepository</text>
+  <text x="404" y="596.0" font-size="11.8" fill="#334155">• IRoleRepository</text>
+  <text x="404" y="614.5" font-size="11.8" fill="#334155">• «interface» DIP Contracts</text>
+</g><g>
+  <path d="M 634 502 L 634 482 Q 634 478 638 478 L 792.0 478 Q 796.0 478 796.0 482 L 796.0 502 Z" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <rect x="634" y="502" width="224" height="190" rx="3" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="644" y="494.5" font-size="12.5" font-weight="700" fill="#0F172A">Application.Csv</text>
+  <text x="645" y="522" font-size="11.8" fill="#334155">• ICsvDatasetStrategy</text>
+  <text x="645" y="540.5" font-size="11.8" fill="#334155">• ICsvDatasetStrategyFactory</text>
+  <text x="645" y="559.0" font-size="11.8" fill="#334155">• CsvStreamEngine</text>
+  <text x="645" y="577.5" font-size="11.8" fill="#334155">• CsvRecordMappers</text>
+  <text x="645" y="596.0" font-size="11.8" fill="#334155">• CsvImportReport</text>
+  <text x="645" y="614.5" font-size="11.8" fill="#334155">• «pattern» Strategy + Factory</text>
+</g><g>
+  <path d="M 871 502 L 871 482 Q 871 478 875 478 L 1055 478 Q 1059 478 1059 482 L 1059 502 Z" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <rect x="871" y="502" width="202" height="190" rx="3" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="881" y="494.5" font-size="12.5" font-weight="700" fill="#0F172A">Application.Models</text>
+  <text x="882" y="522" font-size="11.8" fill="#334155">• SchoolHierarchyModels</text>
+  <text x="882" y="540.5" font-size="11.8" fill="#334155">• AcademicPortalModels</text>
+  <text x="882" y="559.0" font-size="11.8" fill="#334155">• GmailModels</text>
+  <text x="882" y="577.5" font-size="11.8" fill="#334155">• AuthModels</text>
+  <text x="882" y="596.0" font-size="11.8" fill="#334155">• CsvModels</text>
+  <text x="882" y="614.5" font-size="11.8" fill="#334155">• DTOs &amp; ViewModels</text>
+</g><g>
+  <path d="M 125 864 L 125 844 Q 125 840 129 840 L 384.2 840 Q 388.2 840 388.2 844 L 388.2 864 Z" fill="#FFEDD5" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="125" y="864" width="295" height="122" rx="3" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+  <text x="135" y="856.5" font-size="12.5" font-weight="700" fill="#0F172A">Infrastructure.Persistence</text>
+  <text x="136" y="884" font-size="11.8" fill="#334155">• ApplicationDbContext (EF Core)</text>
+  <text x="136" y="902.5" font-size="11.8" fill="#334155">• AcademicSchema &amp; DatabaseInitializer</text>
+  <text x="136" y="921.0" font-size="11.8" fill="#334155">• CampusV3UniversitySeed (v8)</text>
+  <text x="136" y="939.5" font-size="11.8" fill="#334155">• SqliteWriteTransaction</text>
+</g><g>
+  <path d="M 435 864 L 435 844 Q 435 840 439 840 L 703.4 840 Q 707.4 840 707.4 844 L 707.4 864 Z" fill="#FFEDD5" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="435" y="864" width="295" height="122" rx="3" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+  <text x="445" y="856.5" font-size="12.5" font-weight="700" fill="#0F172A">Infrastructure.Repositories</text>
+  <text x="446" y="884" font-size="11.8" fill="#334155">• StudentRepository</text>
+  <text x="446" y="902.5" font-size="11.8" fill="#334155">• CourseRepository / InstructorRepo</text>
+  <text x="446" y="921.0" font-size="11.8" fill="#334155">• UserRepository / RoleRepository</text>
+  <text x="446" y="939.5" font-size="11.8" fill="#334155">• «implements» I*Repository</text>
+</g><g>
+  <path d="M 125 1024 L 125 1004 Q 125 1000 129 1000 L 307 1000 Q 311 1000 311 1004 L 311 1024 Z" fill="#FFEDD5" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="125" y="1024" width="200" height="120" rx="3" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+  <text x="135" y="1016.5" font-size="12.5" font-weight="700" fill="#0F172A">Infrastructure.Csv</text>
+  <text x="136" y="1044" font-size="11.8" fill="#334155">• StudentCsvDatasetStrategy</text>
+  <text x="136" y="1062.5" font-size="11.8" fill="#334155">• CourseCsvDatasetStrategy</text>
+  <text x="136" y="1081.0" font-size="11.8" fill="#334155">• GradeCsvDatasetStrategy</text>
+  <text x="136" y="1099.5" font-size="11.8" fill="#334155">• CsvDatasetStrategyFactory</text>
+</g><g>
+  <path d="M 339 1024 L 339 1004 Q 339 1000 343 1000 L 533.8 1000 Q 537.8 1000 537.8 1004 L 537.8 1024 Z" fill="#FFEDD5" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="339" y="1024" width="215" height="120" rx="3" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+  <text x="349" y="1016.5" font-size="12.5" font-weight="700" fill="#0F172A">Infrastructure.Auth</text>
+  <text x="350" y="1044" font-size="11.8" fill="#334155">• JwtTokenService</text>
+  <text x="350" y="1062.5" font-size="11.8" fill="#334155">• PasswordHasher</text>
+  <text x="350" y="1081.0" font-size="11.8" fill="#334155">• AcademicAccessMiddleware</text>
+  <text x="350" y="1099.5" font-size="11.8" fill="#334155">• PermissionAuthHandler</text>
+</g><g>
+  <path d="M 568 1024 L 568 1004 Q 568 1000 572 1000 L 712 1000 Q 716 1000 716 1004 L 716 1024 Z" fill="#FFEDD5" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="568" y="1024" width="162" height="120" rx="3" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+  <text x="578" y="1016.5" font-size="12.5" font-weight="700" fill="#0F172A">Infrastructure.Email</text>
+  <text x="579" y="1044" font-size="11.8" fill="#334155">• GmailEmailSender</text>
+  <text x="579" y="1062.5" font-size="11.8" fill="#334155">• GmailSmtpOptions</text>
+  <text x="579" y="1081.0" font-size="11.8" fill="#334155">• SMTP + OTP Mail</text>
+  <text x="579" y="1099.5" font-size="11.8" fill="#334155">• EmailDeliveryLog</text>
+</g><g>
+  <path d="M 850 864 L 850 844 Q 850 840 854 840 L 1008.0 840 Q 1012.0 840 1012.0 844 L 1012.0 864 Z" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <rect x="850" y="864" width="305" height="138" rx="3" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="860" y="856.5" font-size="12.5" font-weight="700" fill="#0F172A">Domain.Entities</text>
+  <text x="861" y="884" font-size="11.8" fill="#334155">• Student, Instructor, Course</text>
+  <text x="861" y="902.5" font-size="11.8" fill="#334155">• StudyProgram, Cohort, AcademicTerm</text>
+  <text x="861" y="921.0" font-size="11.8" fill="#334155">• ClassSection, SectionEnrollment</text>
+  <text x="861" y="939.5" font-size="11.8" fill="#334155">• Exam, Assessment, Grade, SessionMark</text>
+  <text x="861" y="958.0" font-size="11.8" fill="#334155">• UserAccount, AppRole, EmailVerification</text>
+</g><g>
+  <path d="M 850 1040 L 850 1020 Q 850 1016 854 1016 L 1017.2 1016 Q 1021.2 1016 1021.2 1020 L 1021.2 1040 Z" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <rect x="850" y="1040" width="305" height="104" rx="3" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="860" y="1032.5" font-size="12.5" font-weight="700" fill="#0F172A">Domain.Constants</text>
+  <text x="861" y="1060" font-size="11.8" fill="#334155">• UserRoles, AppPolicies</text>
+  <text x="861" y="1078.5" font-size="11.8" fill="#334155">• StudentStatus, ClassSectionStatus</text>
+  <text x="861" y="1097.0" font-size="11.8" fill="#334155">• AttendanceStatus, AuthConstants</text>
+  <text x="861" y="1115.5" font-size="11.8" fill="#334155">• AcademicCalendar (GMT+7)</text>
+</g><g>
+  <path d="M 1275 278 L 1275 258 Q 1275 254 1279 254 L 1506.6 254 Q 1510.6 254 1510.6 258 L 1510.6 278 Z" fill="#E2E8F0" stroke="#475569" stroke-width="1.5"/>
+  <rect x="1275" y="278" width="278" height="226" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <text x="1285" y="270.5" font-size="12.5" font-weight="700" fill="#0F172A">Functional &amp; Seed Tests</text>
+  <text x="1286" y="298" font-size="11.8" fill="#334155">• GmailAndRichSeedTests</text>
+  <text x="1297" y="316.5" font-size="11.4" fill="#475569">◦ 2-Step Admin OTP</text>
+  <text x="1297" y="335.0" font-size="11.4" fill="#475569">◦ Cohorts 23–35 SV &amp; Split</text>
+  <text x="1297" y="353.5" font-size="11.4" fill="#475569">◦ 1–2 Class Rules &amp; CSV</text>
+  <text x="1286" y="372.0" font-size="11.8" fill="#334155">• DevelopmentDemoTests</text>
+  <text x="1286" y="390.5" font-size="11.8" fill="#334155">• AcademicClassTests</text>
+  <text x="1297" y="409.0" font-size="11.4" fill="#475569">◦ Scheduling &amp; Progression</text>
+  <text x="1297" y="427.5" font-size="11.4" fill="#475569">◦ RBAC &amp; Timed Attendance</text>
+</g><g>
+  <path d="M 1275 548 L 1275 528 Q 1275 524 1279 524 L 1469.8 524 Q 1473.8 524 1473.8 528 L 1473.8 548 Z" fill="#E2E8F0" stroke="#475569" stroke-width="1.5"/>
+  <rect x="1275" y="548" width="278" height="186" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <text x="1285" y="540.5" font-size="12.5" font-weight="700" fill="#0F172A">Schema &amp; Unit Tests</text>
+  <text x="1286" y="568" font-size="11.8" fill="#334155">• DatabaseUpgradeTests</text>
+  <text x="1286" y="586.5" font-size="11.8" fill="#334155">• SqliteInvariantTests</text>
+  <text x="1286" y="605.0" font-size="11.8" fill="#334155">• UnitTests (Services, RBAC, CSV)</text>
+  <text x="1286" y="623.5" font-size="11.8" fill="#334155">• GmailAddressValidator Tests</text>
+  <text x="1286" y="642.0" font-size="11.8" fill="#334155">• Performance Benchmark (T08)</text>
+  <text x="1286" y="660.5" font-size="11.8" fill="#334155">• Concurrency &amp; Recovery (T09)</text>
+</g><g>
+  <path d="M 1275 778 L 1275 758 Q 1275 754 1279 754 L 1506.6 754 Q 1510.6 754 1510.6 758 L 1510.6 778 Z" fill="#E2E8F0" stroke="#475569" stroke-width="1.5"/>
+  <rect x="1275" y="778" width="278" height="151" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <text x="1285" y="770.5" font-size="12.5" font-weight="700" fill="#0F172A">Test Fixtures &amp; Harness</text>
+  <text x="1286" y="798" font-size="11.8" fill="#334155">• TestDatabase (Isolated SQLite)</text>
+  <text x="1286" y="816.5" font-size="11.8" fill="#334155">• Fixtures/LegacySchema.sql</text>
+  <text x="1286" y="835.0" font-size="11.8" fill="#334155">• WebApplication.CreateBuilder</text>
+  <text x="1286" y="853.5" font-size="11.8" fill="#334155">• FK &amp; Conflict Invariant Checks</text>
+</g>
+
+  <!-- UML Dependency Arrows -->
+  
+    <g>
+      <polyline points="730.0,352.0 730.0,462.0" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+      <rect x="743.0" y="392.0" width="58.0" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+      <text x="772.0" y="405.0" text-anchor="middle" font-size="12" font-style="italic" font-weight="600" fill="#1D4ED8">«use»</text>
+    </g>
+    <g>
+      <polyline points="1136.0,352.0 1136.0,826.0" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+      <rect x="1107.0" y="609.0" width="58.0" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+      <text x="1136.0" y="622.0" text-anchor="middle" font-size="12" font-style="italic" font-weight="600" fill="#1D4ED8">«use»</text>
+    </g>
+    <g>
+      <polyline points="105.0,235.0 52.0,235.0 52.0,975.0 105.0,975.0" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+      <rect x="6.0" y="587.0" width="92.0" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+      <text x="52.0" y="600.0" text-anchor="middle" font-size="12" font-style="italic" font-weight="600" fill="#1D4ED8">«use» (DI)</text>
+    </g>
+    <g>
+      <polyline points="905.0,708.0 905.0,792.0" fill="none" stroke="#047857" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+      <rect x="866.8" y="737.0" width="76.4" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+      <text x="905.0" y="750.0" text-anchor="middle" font-size="12" font-style="italic" font-weight="600" fill="#047857">«import»</text>
+    </g>
+    <g>
+      <polyline points="675.0,826.0 675.0,708.0" fill="none" stroke="#B45309" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+      <rect x="597.8" y="752.0" width="154.4" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+      <text x="675.0" y="765.0" text-anchor="middle" font-size="12" font-style="italic" font-weight="600" fill="#B45309">«implements» (DIP)</text>
+    </g>
+    <g>
+      <polyline points="240.0,708.0 240.0,792.0" fill="none" stroke="#047857" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+      <rect x="143.3" y="737.0" width="193.4" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+      <text x="240.0" y="750.0" text-anchor="middle" font-size="12" font-style="italic" font-weight="600" fill="#047857">«use» (EF Core queries)</text>
+    </g>
+    <g>
+      <polyline points="750.0,975.0 830.0,975.0" fill="none" stroke="#B45309" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+      <rect x="751.8" y="944.0" width="76.4" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+      <text x="790.0" y="957.0" text-anchor="middle" font-size="12" font-style="italic" font-weight="600" fill="#B45309">«import»</text>
+    </g>
+    <g>
+      <polyline points="1255.0,250.0 1175.0,250.0" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+      <rect x="1184.6" y="221.0" width="60.8" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+      <text x="1215.0" y="234.0" text-anchor="middle" font-size="12" font-style="italic" font-weight="600" fill="#334155">«test»</text>
+    </g>
+    <g>
+      <polyline points="1255.0,555.0 1090.0,555.0" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+      <rect x="1169.6" y="526.0" width="60.8" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+      <text x="1200.0" y="539.0" text-anchor="middle" font-size="12" font-style="italic" font-weight="600" fill="#334155">«test»</text>
+    </g>
+    <g>
+      <polyline points="1255.0,960.0 1175.0,960.0" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+      <rect x="1184.6" y="931.0" width="60.8" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+      <text x="1215.0" y="944.0" text-anchor="middle" font-size="12" font-style="italic" font-weight="600" fill="#334155">«test»</text>
+    </g>
+
+  <!-- Clean English Legend Footer -->
+  <g transform="translate(105, 1194)">
+    <rect x="0" y="0" width="1468" height="44" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+
+    <rect x="24" y="13" width="28" height="18" rx="2" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/>
+    <rect x="24" y="8" width="14" height="6" rx="1" fill="#334155"/>
+    <text x="64" y="27" font-size="13.5" font-weight="600" fill="#1E293B">UML Package / Namespace</text>
+
+    <line x1="285" y1="22" x2="345" y2="22" stroke="#334155" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+    <text x="357" y="27" font-size="13.5" font-weight="600" fill="#1E293B">«use» / «import» Dependency</text>
+
+    <line x1="600" y1="22" x2="660" y2="22" stroke="#B45309" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#umlArrow)"/>
+    <text x="672" y="27" font-size="13.5" font-weight="600" fill="#9A3412">«implements» (Dependency Inversion — Infrastructure → Application)</text>
+
+    <rect x="1155" y="12" width="16" height="18" rx="3" fill="#EDE9FE" stroke="#6D28D9" stroke-width="1.5"/>
+    <text x="1181" y="27" font-size="13.5" font-weight="600" fill="#5B21B6">Domain Core (0 outward deps)</text>
+  </g>
+</svg>
